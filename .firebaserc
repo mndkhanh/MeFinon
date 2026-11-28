@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "demo-mefinon",
+    "dev": "demo-mefinon"
+  }
+}

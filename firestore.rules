@@ -1,0 +1,127 @@
+rules_version = '2';
+
+// MeFinon: every document lives under users/{uid} and only that user can touch it.
+// Derived data (monthlyStats, insights, AI extraction, cached balances) is written
+// only by Cloud Functions through the Admin SDK, which bypasses these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function data() { return request.resource.data; }
+    function changed() { return data().diff(resource.data).affectedKeys(); }
+    function isMoney(v) { return v is int; }
+    function isCurrency(v) { return v is string && v.size() == 3; }
+    function optString(key, max) {
+      return !(key in data()) || data()[key] == null || (data()[key] is string && data()[key].size() <= max);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && isCurrency(data().baseCurrency)
+        && data().keys().hasOnly(['displayName', 'baseCurrency', 'locale', 'timezone', 'createdAt', 'fcmTokens', 'onboarded']);
+      allow delete: if isOwner(uid);
+
+      match /accounts/{accountId} {
+        function validAccount() {
+          return data().name is string && data().name.size() > 0 && data().name.size() <= 60
+            && data().type in ['cash', 'bank', 'credit_card', 'ewallet', 'savings', 'investment']
+            && isCurrency(data().currency)
+            && isMoney(data().openingBalanceMinor)
+            && data().archived is bool;
+        }
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validAccount() && !('balanceMinor' in data());
+        allow update: if isOwner(uid) && validAccount() && !changed().hasAny(['balanceMinor']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && data().name is string && data().name.size() > 0 && data().name.size() <= 40
+          && data().kind in ['expense', 'income'];
+        allow delete: if isOwner(uid);
+      }
+
+      match /transactions/{txId} {
+        function validTx() {
+          return data().type in ['expense', 'income', 'transfer']
+            && isMoney(data().amountMinor) && data().amountMinor > 0
+            && isCurrency(data().currency)
+            && isMoney(data().amountBaseMinor)
+            && data().accountId is string
+            && data().occurredAt is timestamp
+            && data().source in ['manual', 'receipt', 'quick_add', 'screenshot', 'import', 'recurring']
+            && (data().type != 'transfer' || (data().toAccountId is string && data().toAccountId != data().accountId))
+            && optString('merchant', 120) && optString('note', 1000);
+        }
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validTx();
+        allow delete: if isOwner(uid);
+      }
+
+      match /budgets/{budgetId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && data().categoryId is string
+          && isMoney(data().amountMinor) && data().amountMinor > 0
+          && data().period == 'monthly';
+        allow delete: if isOwner(uid);
+      }
+
+      match /goals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && data().name is string && isMoney(data().targetMinor) && data().targetMinor > 0;
+        allow delete: if isOwner(uid);
+      }
+
+      match /merchantRules/{merchant} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /recurringRules/{ruleId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // Receipts: the client creates the upload record and may confirm it.
+      // Only functions write `extraction`, `error`, or the processing status.
+      match /receipts/{receiptId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && data().status == 'uploaded'
+          && data().storagePath is string
+          && data().kind in ['receipt', 'screenshot']
+          && !('extraction' in data());
+        allow update: if isOwner(uid)
+          && changed().hasOnly(['status', 'transactionIds', 'confirmedAt'])
+          && data().status in ['confirmed', 'discarded'];
+        allow delete: if isOwner(uid);
+      }
+
+      // Server-maintained aggregates: read only.
+      match /monthlyStats/{month} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      // Insights: written by functions; the client may only rate them.
+      match /insights/{insightId} {
+        allow read: if isOwner(uid);
+        allow update: if isOwner(uid) && changed().hasOnly(['rating', 'readAt']);
+        allow create, delete: if false;
+      }
+
+      match /chats/{chatId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
+        match /messages/{messageId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+      }
+    }
+  }
+}

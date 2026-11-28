@@ -1,0 +1,9 @@
+{
+  "parameters": {
+    "ai_model_extract": { "defaultValue": { "value": "googleai/gemini-2.5-flash" }, "description": "Genkit model id for receipt/screenshot extraction (e.g. googleai/gemini-2.5-flash, anthropic/claude-sonnet-5-5)" },
+    "ai_model_quick_add": { "defaultValue": { "value": "googleai/gemini-2.5-flash" }, "description": "Genkit model id for natural-language quick add" },
+    "ai_model_chat": { "defaultValue": { "value": "googleai/gemini-2.5-pro" }, "description": "Genkit model id for Ask MeFinon" },
+    "ai_model_digest": { "defaultValue": { "value": "googleai/gemini-2.5-flash" }, "description": "Genkit model id for the weekly digest" },
+    "ai_prompt_version": { "defaultValue": { "value": "v1" }, "description": "Prompt version recorded on AI-created transactions" }
+  }
+}
