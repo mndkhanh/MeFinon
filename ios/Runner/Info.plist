@@ -80,5 +80,19 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Firebase Auth OAuth redirect (Google sign-in via signInWithProvider): reversed client id
+	     and the encoded app id of the prod iOS app. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.777198086158-rt2fo2nack2dd8hf2i67d2uvq39988e1</string>
+				<string>app-1-777198086158-ios-b9bdb13e61fc98086d345f</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
