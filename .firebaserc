@@ -1,6 +1,9 @@
 {
   "projects": {
     "default": "demo-mefinon",
-    "dev": "demo-mefinon"
-  }
+    "dev": "demo-mefinon",
+    "prod": "mefinon-app"
+  },
+  "targets": {},
+  "etags": {}
 }
