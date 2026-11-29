@@ -1,5 +1,5 @@
 // Production Firebase options for project "mefinon-app" (equivalent to `flutterfire configure`).
-// Firebase client API keys identify the app; access is enforced by security rules and App Check.
+// Firebase client API keys identify the app; access is enforced by security rules.
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';

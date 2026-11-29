@@ -3,12 +3,10 @@ import { defineString } from 'firebase-functions/params';
 
 export const REGION = 'asia-southeast1';
 
-/** App Check is enforced in production; the emulator has no attestation. */
-const enforceAppCheck = !process.env.FUNCTIONS_EMULATOR;
-
+/** No App Check (out of scope): Auth + per-user rules protect data; maxInstances and the AI key's
+ * spending cap bound cost. */
 export const callableOptions: CallableOptions = {
   region: REGION,
-  enforceAppCheck,
   maxInstances: 5,
 };
 

@@ -21,7 +21,7 @@ Product and technical spec: [`docs/SPEC.md`](docs/SPEC.md).
 | Ask MeFinon | Chat Q&A and what-if planning ("save 3tr/month → when do I hit 50tr?", "can I afford 15tr by March?"). Numbers come from deterministic server tools, never from the model |
 | Reports | By category / merchant / account / tag for 1–12 months, vs previous period |
 | Your data | Export zip (CSV + JSON + receipt images), CSV import (bank statements, other apps), delete everything |
-| Privacy | Owner-only security rules, App Check, optional biometric lock, hide-amounts mode, owner allow-list |
+| Privacy | Per-user security rules, optional biometric lock, hide-amounts mode |
 | Languages | Tiếng Việt and English |
 
 ## Repository layout
@@ -120,9 +120,8 @@ CI runs all of these except `eval` (`.github/workflows/ci.yml`).
    firebase deploy --only firestore,storage,functions,remoteconfig
    gcloud firestore fields ttls update expireAt --collection-group=_events --enable-ttl --project=<project-id>
    ```
-6. **App Check**: register Play Integrity (your SHA-256) and App Attest, then enforce for
-   Firestore, Storage and Functions. Debug builds use the debug provider; add the printed debug
-   token in the console.
+6. **Spending cap**: set a monthly hard limit for your AI key (OpenAI: Settings → Limits). The app
+   has no App Check (out of scope), so the cap and `maxInstances` are the cost guard.
 7. **Android**: add SHA-1 and SHA-256 fingerprints (debug and release) to the Firebase app for
    Google sign-in, and set a release `signingConfig` in `android/app/build.gradle.kts`.
 8. **iOS** (on macOS): set `platform :ios, '15.0'` in `ios/Podfile`, run `pod install`, and enable

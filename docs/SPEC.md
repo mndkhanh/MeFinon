@@ -291,7 +291,7 @@ Financial data is sensitive, so even a single-user app gets proper security.
 
 - **Firestore/Storage rules:** `request.auth.uid == uid` on every `users/{uid}/**` path, plus schema validation (types, `amountMinor` is an int, allowed enums). Clients **cannot write** `monthlyStats`, `insights`, or `receipts.extraction`; only functions can.
 - **Owner allow-list (optional):** because this is a personal app, sign-in can be limited to the owner's UID through a blocking Auth function, so no one else can create an account.
-- **App Check enforced** on Firestore, Storage, and all callable functions.
+- ~~App Check~~ **Out of scope** (owner decision, 2026-11-29): the app is sideloaded, not on the Play Store, so Play Integrity can't attest it. Cost is bounded by the AI key's spending cap and `maxInstances`.
 - **No secrets in the client.** Model access is server-side only (service account / Secret Manager).
 - **Data sent to AI:** only the receipt image or query text, plus the minimum aggregates needed. No account numbers. Every provider is used under terms where **prompts are not used for training** (e.g. Gemini via Vertex AI / paid tier, Anthropic API).
 - **Device:** optional biometric/PIN lock on app open (`local_auth`), and receipt thumbnails hidden in the app switcher.
@@ -378,6 +378,7 @@ All phases M0–M5 are implemented. These are the places where the build differs
 | Account balance on demand | Cached `balanceMinor` maintained by triggers (idempotent per event id), plus `recomputeStats` rebuild in Settings | Exact balances offline; self-healing |
 | FCM `register()` / FID | `getToken()` registration tokens | The Admin SDK multicast API targets registration tokens |
 | Gemini by default | **OpenAI** by default (`DEFAULT_PROVIDERS` in `functions/src/genkit.ts`); Gemini and Claude still pluggable | Owner's choice; only the listed providers' keys are required |
+| App Check (Play Integrity + App Attest) | **Removed** | Owner's choice; Play Integrity needs Play Store distribution |
 | Owner allow-list via a blocking Auth function | **Open sign-up**; optional `OWNER_EMAILS` limits callables | Owner's choice; avoids requiring Identity Platform. Data stays per-user via security rules |
 
 **Verification:** `flutter analyze` is clean. The tests are 72 Flutter tests (unit, repository, and widget smoke tests of every screen in both languages), 30 function unit tests, 7 security-rules tests and 15 end-to-end emulator tests. The end-to-end tests use a deterministic fake model and cover triggers, balances, budget alerts, rebuild and every callable. The Android debug APK builds.
