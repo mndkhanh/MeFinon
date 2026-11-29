@@ -2,8 +2,8 @@
 
 Personal finance tracker for Android and iOS. AI does the data entry: snap a receipt, share a
 banking screenshot, or type/say *"cà phê 45k sáng nay"*, review the extracted draft and save.
-Built with **Flutter + Firebase**; AI runs server-side through **Genkit** (Gemini by default,
-any Genkit provider such as Claude can be switched in via Remote Config).
+Built with **Flutter + Firebase**; AI runs server-side through **Genkit** (OpenAI by default,
+Gemini or Claude can be switched in per deployment).
 
 Product and technical spec: [`docs/SPEC.md`](docs/SPEC.md).
 
@@ -51,7 +51,7 @@ Prerequisites: Flutter (stable), Node 22+, Java 21+, Firebase CLI (`npm i -g fir
 # 1. Backend
 cd functions
 npm install
-cp .secret.local.example .secret.local   # put a real GEMINI_API_KEY here to use real AI
+cp .secret.local.example .secret.local   # put a real OPENAI_API_KEY here to use real AI
 npm run build
 cd ..
 firebase emulators:start --project demo-mefinon      # UI: http://localhost:4000
@@ -65,7 +65,7 @@ flutter run --dart-define=ENV=dev --dart-define=EMULATOR_HOST=192.168.1.10
 
 Use **Dev sign-in (emulator)** on the sign-in screen. `demo-*` projects never touch real Firebase.
 
-No Gemini key yet? Create `functions/.env.local` with the fake model used by the e2e tests:
+No AI key yet? Create `functions/.env.local` with the fake model used by the e2e tests:
 
 ```
 MEFINON_FAKE_AI=1
