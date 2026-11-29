@@ -1,7 +1,7 @@
 # MeFinon — Product & Technical Specification
 
 > Personal finance tracker with AI-assisted expense capture and financial insights.
-> Status: Draft v0.1 · 2026-11-29
+> Status: v1.0 — implemented (see §13) · 2026-11-29
 
 ---
 
@@ -359,3 +359,25 @@ Financial data is sensitive, so even a single-user app gets proper security.
 - **Minor units:** the smallest currency unit stored as an integer (VND: 1 đồng; USD: 1 cent).
 - **Merchant rule:** a learned mapping from a normalized merchant name to a category, built from my corrections.
 - **Structured output:** an LLM response forced to match a JSON schema and then validated server-side.
+
+---
+
+## 13. Implementation Notes (2026-11-29)
+
+All phases M0–M5 are implemented. These are the places where the build differs from the plan above, and why:
+
+| Spec said | Built as | Reason |
+|-----------|----------|--------|
+| Riverpod with code generation, freezed models | Plain Riverpod 2 providers, hand-written immutable models with `fromDoc`/`toMap` | No build_runner step; full control over Firestore `Timestamp` and minor-unit conversions |
+| Two Firebase projects (dev/prod), flavors | `--dart-define=ENV=dev\|prod`; **dev = local Emulator Suite** (`demo-mefinon`), prod = one real project | No cloud cost or setup for development; iOS flavors would also need Xcode schemes |
+| ARB / `intl` code generation | `lib/l10n/strings*.dart`: an abstract `S` with `SVi`/`SEn` implementations | A missing translation is a compile error |
+| dotprompt files | Versioned prompt builders in `functions/src/prompts/index.ts` (`PROMPT_VERSION`) | Typed parameters; the eval imports the exact production prompt |
+| Google/Apple sign-in packages | `FirebaseAuth.signInWithProvider` (Google on Android + iOS, Apple on iOS) | Fewer native dependencies |
+| Split transaction (F-LED-5) | N linked transactions sharing a `splitGroupId` | Stats, budgets and reports need no special cases |
+| Multi-page receipts | `receipts.storagePath` + `extraPaths[]`; every page is sent to the model | |
+| Account balance on demand | Cached `balanceMinor` maintained by triggers (idempotent per event id), plus `recomputeStats` rebuild in Settings | Exact balances offline; self-healing |
+| FCM `register()` / FID | `getToken()` registration tokens | The Admin SDK multicast API targets registration tokens |
+
+**Verification:** `flutter analyze` is clean. The tests are 72 Flutter tests (unit, repository, and widget smoke tests of every screen in both languages), 30 function unit tests, 7 security-rules tests and 15 end-to-end emulator tests. The end-to-end tests use a deterministic fake model and cover triggers, balances, budget alerts, rebuild and every callable. The Android debug APK builds.
+
+**Still manual:** provisioning the production Firebase project, store signing, the iOS build and Share Extension target (needs macOS/Xcode), and adding real labelled receipts to `functions/eval/receipts/` to measure G2 (≥ 90% accuracy). See README → Production setup.

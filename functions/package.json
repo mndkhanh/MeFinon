@@ -12,8 +12,10 @@
     "serve": "npm run build && firebase emulators:start --only functions,firestore,storage,auth",
     "deploy": "firebase deploy --only functions",
     "test:rules": "tsc && node --test \"lib/test-rules/**/*.test.js\"",
-    "test:all": "npm test && firebase emulators:exec --only firestore,storage --project demo-mefinon \"npm --prefix functions run test:rules\" && npm run test:e2e",
-    "test:e2e": "tsc && firebase emulators:exec --project demo-mefinon-test --only auth,functions,firestore,storage \"node --test --test-concurrency=1 \\\"functions/lib/test-e2e/**/*.test.js\\\"\""
+    "test:all": "npm test && npm run test:rules:emulated && npm run test:e2e",
+    "test:e2e": "tsc && cd .. && firebase emulators:exec --project demo-mefinon-test --only auth,functions,firestore,storage \"node --test --test-concurrency=1 functions/lib/test-e2e/e2e.test.js\"",
+    "eval": "tsc && node lib/eval/run.js",
+    "test:rules:emulated": "cd .. && firebase emulators:exec --only firestore,storage --project demo-mefinon \"npm --prefix functions run test:rules\""
   },
   "dependencies": {
     "@genkit-ai/anthropic": "^0.7.0",
