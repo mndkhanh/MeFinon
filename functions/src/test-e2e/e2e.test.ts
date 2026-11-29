@@ -225,7 +225,8 @@ test('screenshot extraction returns several drafts mapped to the wallet', async 
 test('askFinances persists the conversation', async () => {
   const r = await call('askFinances', { message: 'How much did I spend?' });
   assert.ok(r.chatId);
-  assert.match(r.reply, /99\.000/);
+  // The fake model called getBalances (uid-scoped) and echoed net worth: 750k cash - 99k duplicate-test expense + 200k MoMo.
+  assert.match(r.reply, /net worth is 851000/);
   const msgs = await user().collection('chats').doc(r.chatId).collection('messages').orderBy('createdAt').get();
   assert.deepEqual(msgs.docs.map((m) => m.data().role), ['user', 'model']);
   const again = await call('askFinances', { message: 'And last month?', chatId: r.chatId });

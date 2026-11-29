@@ -183,7 +183,8 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
             name: name,
             type: _type,
             currency: _currency,
-            openingBalanceMinor: neg ? -minor : minor,
+            // Credit cards: the balance is what you owe, stored negative (same as onboarding).
+            openingBalanceMinor: _type == AccountType.creditCard ? -minor.abs() : (neg ? -minor : minor),
             archived: widget.account?.archived ?? false,
             color: _color,
             icon: _icon,

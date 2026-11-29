@@ -58,6 +58,15 @@ if (process.env.FUNCTIONS_EMULATOR && process.env.MEFINON_FAKE_AI === '1') {
         type: 'expense', amountText: '45k', currency: null, merchant: 'Grab', note: null, suggestedCategory: 'Transport',
         accountHint: 'cash', toAccountHint: null, occurredAt: null, confidence: 0.9,
       };
+    } else if (req.tools?.some((t) => t.name === 'getBalances')) {
+      // Chat: first turn calls a tool, second turn answers from the tool's output. This proves the
+      // user context reaches uid-scoped tools.
+      const toolResponse = req.messages.flatMap((m) => m.content).find((p) => p.toolResponse)?.toolResponse;
+      if (!toolResponse) {
+        return { message: { role: 'model', content: [{ toolRequest: { name: 'getBalances', input: {}, ref: '1' } }] }, finishReason: 'stop' };
+      }
+      const netWorth = (toolResponse.output as { netWorthMinor?: number })?.netWorthMinor;
+      return { message: { role: 'model', content: [{ text: `Fake answer: your net worth is ${netWorth}.` }] }, finishReason: 'stop' };
     } else {
       return { message: { role: 'model', content: [{ text: 'Fake answer: you spent 99.000 ₫.' }] }, finishReason: 'stop' };
     }
