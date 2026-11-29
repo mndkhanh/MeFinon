@@ -1,27 +1,44 @@
 import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 import { anthropic } from '@genkit-ai/anthropic';
+import { openAI } from '@genkit-ai/compat-oai/openai';
 import { defineSecret } from 'firebase-functions/params';
 
 /**
- * Model provider keys. GEMINI_API_KEY is required. ANTHROPIC_API_KEY is optional:
- * set it (firebase functions:secrets:set ANTHROPIC_API_KEY) to enable `anthropic/...`
- * model ids in Remote Config. Use any placeholder value if you don't use Claude.
+ * Model providers. AI_PROVIDERS (functions/.env.<project>) lists the providers this deployment
+ * uses, e.g. "openai" or "googleai,anthropic". Only their API keys are required as secrets, so
+ * you set exactly one key for a single-provider setup. The first provider is the default for
+ * every AI task (see config.ts); Remote Config can point a task at any listed provider.
  */
-export const geminiApiKey = defineSecret('GEMINI_API_KEY');
-export const anthropicApiKey = defineSecret('ANTHROPIC_API_KEY');
-export const aiSecrets = [geminiApiKey, anthropicApiKey];
+export type Provider = 'googleai' | 'openai' | 'anthropic';
+
+const SECRET_NAMES: Record<Provider, string> = {
+  googleai: 'GEMINI_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+};
+
+export function parseProviders(raw: string | undefined): Provider[] {
+  const list = (raw ?? 'googleai')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter((s): s is Provider => s in SECRET_NAMES);
+  return list.length ? [...new Set(list)] : ['googleai'];
+}
+
+export const providers = parseProviders(process.env.AI_PROVIDERS);
+export const aiSecrets = providers.map((p) => defineSecret(SECRET_NAMES[p]));
 
 type Plugin = NonNullable<Parameters<typeof genkit>[0]['plugins']>[number];
 
 function plugins(): Plugin[] {
   const list: Plugin[] = [];
-  const gemini = process.env.GEMINI_API_KEY;
-  const claude = process.env.ANTHROPIC_API_KEY;
-  // Always register googleAI so model refs resolve during deploy analysis; the key is read lazily.
-  list.push(googleAI(gemini ? { apiKey: gemini } : undefined));
-  if (claude && claude.startsWith('sk-')) {
-    list.push(anthropic({ apiKey: claude }));
+  for (const p of providers) {
+    const key = process.env[SECRET_NAMES[p]];
+    // Plugins are registered even without a key (deploy analysis); the key is used at call time.
+    if (p === 'googleai') list.push(googleAI(key ? { apiKey: key } : undefined));
+    if (p === 'openai') list.push(openAI({ apiKey: key || 'missing' }));
+    if (p === 'anthropic' && key) list.push(anthropic({ apiKey: key }));
   }
   return list;
 }
