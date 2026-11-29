@@ -55,3 +55,5 @@ android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 android/build/
 functions/.env.mefinon-app
+/google-services.json
+/GoogleService-Info.plist

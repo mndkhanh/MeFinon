@@ -377,6 +377,8 @@ All phases M0–M5 are implemented. These are the places where the build differs
 | Multi-page receipts | `receipts.storagePath` + `extraPaths[]`; every page is sent to the model | |
 | Account balance on demand | Cached `balanceMinor` maintained by triggers (idempotent per event id), plus `recomputeStats` rebuild in Settings | Exact balances offline; self-healing |
 | FCM `register()` / FID | `getToken()` registration tokens | The Admin SDK multicast API targets registration tokens |
+| Gemini by default | **OpenAI** by default (`DEFAULT_PROVIDERS` in `functions/src/genkit.ts`); Gemini and Claude still pluggable | Owner's choice; only the listed providers' keys are required |
+| Owner allow-list via a blocking Auth function | **Open sign-up**; optional `OWNER_EMAILS` limits callables | Owner's choice; avoids requiring Identity Platform. Data stays per-user via security rules |
 
 **Verification:** `flutter analyze` is clean. The tests are 72 Flutter tests (unit, repository, and widget smoke tests of every screen in both languages), 30 function unit tests, 7 security-rules tests and 15 end-to-end emulator tests. The end-to-end tests use a deterministic fake model and cover triggers, balances, budget alerts, rebuild and every callable. The Android debug APK builds.
 

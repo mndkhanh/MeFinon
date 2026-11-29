@@ -95,8 +95,8 @@ CI runs all of these except `eval` (`.github/workflows/ci.yml`).
 
 1. **Firebase project** on the Blaze plan. Create Firestore and Storage in **`asia-southeast1`**
    (the functions and Firestore triggers run there).
-2. **Authentication**: enable Google, and Apple for iOS. Upgrade to *Firebase Authentication with
-   Identity Platform* (free tier is enough). The `beforeCreate` blocking function needs it.
+2. **Authentication**: enable Google, and Apple for iOS. The app is open to anyone who signs in;
+   each user only sees their own data (security rules).
 3. **Configure the app**:
    ```bash
    dart pub global activate flutterfire_cli
@@ -108,7 +108,8 @@ CI runs all of these except `eval` (`.github/workflows/ci.yml`).
    only when that file exists.
 4. **Secrets and owner allow-list**:
    ```bash
-   echo "OWNER_EMAILS=you@example.com" > functions/.env.<project-id>
+   # Optional: limit the AI and backend calls to some emails (empty = anyone signed in).
+   echo "OWNER_EMAILS=" > functions/.env.<project-id>
    # AI provider: DEFAULT_PROVIDERS in functions/src/genkit.ts (default "openai"; also googleai,
    # anthropic, comma-separated, first = default). Set only the keys of the providers listed:
    firebase functions:secrets:set OPENAI_API_KEY      # googleai: GEMINI_API_KEY, anthropic: ANTHROPIC_API_KEY
