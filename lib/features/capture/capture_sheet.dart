@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../app/providers.dart';
 import '../../data/models.dart';
 import '../../l10n/strings.dart';
 import '../../ui/widgets.dart';
@@ -132,6 +133,28 @@ class _BigAction extends StatelessWidget {
             Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: primary ? c.onPrimaryContainer : c.onSecondaryContainer)),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// Shown on Home when captures were uploaded but not yet reviewed.
+class PendingReviewsBanner extends ConsumerWidget {
+  const PendingReviewsBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final pending = ref.watch(pendingReceiptsProvider).value ?? const [];
+    if (pending.isEmpty) return const SizedBox.shrink();
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      color: Theme.of(context).colorScheme.tertiaryContainer,
+      child: ListTile(
+        leading: const Icon(Icons.fact_check_outlined),
+        title: Text(s.pendingReviews(pending.length)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/review/${pending.first.id}'),
       ),
     );
   }

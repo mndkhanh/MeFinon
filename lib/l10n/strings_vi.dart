@@ -180,6 +180,7 @@ class SVi extends S {
   @override String get parse => 'Phân tích';
   @override List<String> get quickAddExamples => const ['cà phê 45k', 'grab 32k đi làm', 'lương 25tr', 'đi chợ 350k hôm qua'];
   @override String pendingCaptures(int n) => '$n ảnh đang chờ tải lên';
+  @override String pendingReviews(int n) => '$n ảnh đang chờ bạn kiểm tra';
   @override String savedCount(int n) => 'Đã lưu $n giao dịch';
   @override String saveSelected(int n) => 'Lưu $n';
   @override String transactionN(int n) => 'Giao dịch $n';

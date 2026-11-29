@@ -189,8 +189,9 @@ List<ImportRow> parseImport(List<List<String>> rows, CsvMapping map, {required S
       final credit = Money.parse(cell(r, map.credit).replaceAll('-', ''), currency) ?? 0;
       signed = credit - debit;
     }
-    final merchant = cell(r, map.merchant);
-    final note = cell(r, map.note);
+    // Clip to the lengths firestore.rules accepts, so one long description can't fail the batch.
+    final merchant = _clip(cell(r, map.merchant), 120);
+    final note = _clip(cell(r, map.note), 1000);
     out.add(ImportRow(
       date: date,
       amountMinor: signed.abs(),
@@ -204,6 +205,8 @@ List<ImportRow> parseImport(List<List<String>> rows, CsvMapping map, {required S
   }
   return out;
 }
+
+String _clip(String s, int max) => s.length <= max ? s : s.substring(0, max);
 
 /// Key used to skip rows that already exist (same day, amount and merchant).
 String importKey(DateTime d, int amountMinor, String? merchant) =>

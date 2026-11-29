@@ -262,6 +262,20 @@ class LedgerRepository {
 
   Stream<Map<String, dynamic>?> watchReceipt(String id) => col('receipts').doc(id).snapshots().map((s) => s.data());
 
+  /// Captures not yet confirmed or discarded, newest first (so none get lost if the user leaves review).
+  Stream<List<({String id, String status, String kind, DateTime createdAt})>> watchPendingReceipts() => col('receipts')
+      .where('status', whereIn: const ['uploaded', 'processing', 'extracted', 'failed'])
+      .snapshots()
+      .map((s) => s.docs
+          .map((d) => (
+                id: d.id,
+                status: d.data()['status'] as String? ?? 'uploaded',
+                kind: d.data()['kind'] as String? ?? 'receipt',
+                createdAt: (d.data()['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+              ))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+
   Future<void> discardReceipt(String id) => col('receipts').doc(id).update({'status': 'discarded'});
 
   Future<String?> receiptStoragePath(String id) async =>

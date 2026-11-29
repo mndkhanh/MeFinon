@@ -91,4 +91,12 @@ void main() {
     expect(out['profile']!.single.containsKey('fcmTokens'), isFalse);
     expect(out['profile']!.single['createdAt'], isA<String?>());
   });
+
+  test('pending receipts exclude confirmed and discarded captures', () async {
+    for (final (id, status) in [('a', 'extracted'), ('b', 'confirmed'), ('c', 'failed'), ('d', 'discarded'), ('e', 'uploaded')]) {
+      await db.doc('users/u1/receipts/$id').set({'status': status, 'kind': 'receipt', 'storagePath': 'p'});
+    }
+    final pending = await repo.watchPendingReceipts().first;
+    expect(pending.map((r) => r.id).toSet(), {'a', 'c', 'e'});
+  });
 }

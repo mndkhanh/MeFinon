@@ -230,7 +230,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(editing ? s.editAccount : s.addAccount, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
-          TextField(controller: _name, autofocus: !editing, decoration: InputDecoration(labelText: s.name, border: const OutlineInputBorder())),
+          TextField(controller: _name, maxLength: 60, autofocus: !editing, decoration: InputDecoration(labelText: s.name, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
           DropdownButtonFormField<AccountType>(
             isExpanded: true,

@@ -122,7 +122,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(c == null ? s.addCategory : s.editCategory, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
-          TextField(controller: _name, autofocus: c == null, decoration: InputDecoration(labelText: s.name, border: const OutlineInputBorder())),
+          TextField(controller: _name, maxLength: 40, autofocus: c == null, decoration: InputDecoration(labelText: s.name, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
             isExpanded: true,

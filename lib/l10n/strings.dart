@@ -180,6 +180,7 @@ abstract class S {
   String get parse;
   List<String> get quickAddExamples;
   String pendingCaptures(int n);
+  String pendingReviews(int n);
   String savedCount(int n);
   String saveSelected(int n);
   String transactionN(int n);

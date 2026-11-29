@@ -126,8 +126,9 @@ class TxFormData {
         accountId: accountId ?? '',
         toAccountId: type == TxType.transfer ? toAccountId : null,
         categoryId: type == TxType.transfer ? null : categoryId,
-        merchant: merchant.trim().isEmpty ? null : merchant.trim(),
-        note: note.trim().isEmpty ? null : note.trim(),
+        // Lengths match firestore.rules (merchant ≤ 120, note ≤ 1000).
+        merchant: merchant.trim().isEmpty ? null : _clip(merchant.trim(), 120),
+        note: note.trim().isEmpty ? null : _clip(note.trim(), 1000),
         tags: tags,
         occurredAt: occurredAt,
         lineItems: lineItems,
@@ -142,6 +143,8 @@ class TxFormData {
             : AiMeta(model: ai!.model, promptVersion: ai!.promptVersion, confidence: ai!.confidence, correctedFields: correctedFields),
       );
 }
+
+String _clip(String s, int max) => s.length <= max ? s : s.substring(0, max);
 
 /// The transaction form. Fields the AI was unsure about are highlighted.
 class TxForm extends ConsumerStatefulWidget {
@@ -372,6 +375,7 @@ class _TxFormState extends ConsumerState<TxForm> {
         gap,
         TextField(
           controller: _merchant,
+          maxLength: 120,
           textCapitalization: TextCapitalization.words,
           decoration: _dec(s.merchant, 'merchant', prefix: const Icon(Icons.storefront_outlined)),
           onChanged: (v) => _changed(() {
@@ -393,6 +397,7 @@ class _TxFormState extends ConsumerState<TxForm> {
       TextField(
         controller: _note,
         maxLines: null,
+        maxLength: 1000,
         decoration: _dec(s.note, 'note', prefix: const Icon(Icons.notes)),
         onChanged: (v) => _changed(() => d.note = v),
       ),

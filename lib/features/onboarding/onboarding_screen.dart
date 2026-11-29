@@ -139,7 +139,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Checkbox(value: a.enabled, onChanged: (v) => setState(() => a.enabled = v ?? false)),
                 Expanded(
                   flex: 3,
-                  child: TextField(controller: a.name, enabled: a.enabled, decoration: InputDecoration(labelText: s.accountTypeLabel(a.type))),
+                  child: TextField(controller: a.name, maxLength: 60, enabled: a.enabled, decoration: InputDecoration(labelText: s.accountTypeLabel(a.type))),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

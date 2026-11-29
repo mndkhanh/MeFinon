@@ -142,6 +142,8 @@ final statsWindowProvider = StreamProvider.family<List<MonthlyStats>, String>((r
   });
 });
 
+final pendingReceiptsProvider = StreamProvider((ref) => ref.watch(repoProvider).watchPendingReceipts());
+
 final chatsProvider = StreamProvider((ref) => ref.watch(repoProvider).watchChats());
 
 final chatMessagesProvider = StreamProvider.family<List<ChatMessage>, String>(

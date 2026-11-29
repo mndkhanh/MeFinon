@@ -158,6 +158,12 @@ void main() {
       expect(parseDate('', DateOrder.dmy), isNull);
     });
 
+    test('long descriptions are clipped to rule limits', () {
+      final rows = decodeCsv(['date,amount,description', '2026-11-05,-1000,${'x' * 300}'].join(String.fromCharCode(10)));
+      final parsed = parseImport(rows, guessMapping(rows.first), currency: 'VND', order: DateOrder.dmy);
+      expect(parsed.single.merchant!.length, 120);
+    });
+
     test('importKey ignores time and merchant accents', () {
       expect(importKey(DateTime(2026, 1, 1, 8), 100, 'Phở Hòa'), importKey(DateTime(2026, 1, 1, 22), 100, 'pho hoa'));
     });

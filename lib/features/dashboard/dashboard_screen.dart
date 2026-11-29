@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../l10n/strings.dart';
 import '../../ui/icons.dart';
 import '../../ui/widgets.dart';
+import '../capture/capture_sheet.dart';
 import '../transactions/transaction_tile.dart';
 
 /// Home (spec §9.1): net worth, month cash flow, budgets, category donut, trend, recent.
@@ -45,6 +46,7 @@ class DashboardScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(statsWindowProvider(month)),
         child: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+          const PendingReviewsBanner(),
           const _NetWorthCard(),
           AsyncView(
             value: statsAsync,

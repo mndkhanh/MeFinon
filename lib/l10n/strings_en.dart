@@ -182,6 +182,7 @@ class SEn extends S {
   @override String get parse => 'Understand';
   @override List<String> get quickAddExamples => const ['coffee 45k', 'grab 32k to office', 'salary 25tr', 'groceries 350k yesterday'];
   @override String pendingCaptures(int n) => '${_pl(n, 'capture', 'captures')} waiting to upload';
+  @override String pendingReviews(int n) => n == 1 ? '1 capture waiting for your review' : '$n captures waiting for your review';
   @override String savedCount(int n) => 'Saved ${countTransactions(n)}';
   @override String saveSelected(int n) => 'Save $n';
   @override String transactionN(int n) => 'Transaction $n';
