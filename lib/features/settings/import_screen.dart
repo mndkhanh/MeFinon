@@ -123,8 +123,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final locale = Localizations.localeOf(context).toLanguageTag();
 
     Widget column(String label, int? value, void Function(int?) set) => DropdownButtonFormField<int?>(
-          initialValue: value,
           isExpanded: true,
+          initialValue: value,
           decoration: InputDecoration(labelText: label, isDense: true, border: const OutlineInputBorder()),
           items: [
             DropdownMenuItem(value: null, child: Text(s.none)),
@@ -167,6 +167,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _accountId,
             decoration: InputDecoration(labelText: s.importIntoAccount, border: const OutlineInputBorder()),
             items: [for (final a in accounts) DropdownMenuItem(value: a.id, child: Text(a.name))],

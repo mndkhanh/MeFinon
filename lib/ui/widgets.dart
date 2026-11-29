@@ -113,7 +113,9 @@ class MonthSwitcher extends ConsumerWidget {
         icon: const Icon(Icons.chevron_left),
         onPressed: () => ref.read(selectedMonthProvider.notifier).state = Dates.addMonths(month, -1),
       ),
-      Text(Dates.monthLabel(month, locale), style: Theme.of(context).textTheme.titleSmall),
+      Flexible(
+        child: Text(Dates.monthLabel(month, locale), style: Theme.of(context).textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
       IconButton(
         tooltip: S.of(context).nextMonth,
         icon: const Icon(Icons.chevron_right),

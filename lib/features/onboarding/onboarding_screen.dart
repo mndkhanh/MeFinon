@@ -122,6 +122,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         Text(s.baseCurrency, style: t.textTheme.titleSmall),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _currency,
           items: [for (final c in Money.commonCurrencies) DropdownMenuItem(value: c, child: Text('$c  ${Money.symbol(c)}'))],
           onChanged: (v) => setState(() => _currency = v ?? 'VND'),

@@ -191,7 +191,7 @@ class BudgetBar extends StatelessWidget {
           child: LinearProgressIndicator(value: ratio.clamp(0, 1).toDouble(), minHeight: 8, color: color, backgroundColor: color.withValues(alpha: 0.15)),
         ),
         const SizedBox(height: 4),
-        Row(children: [
+        Wrap(children: [
           AmountText(spentMinor, budget.currency, style: t.textTheme.bodySmall),
           Text(' / ', style: t.textTheme.bodySmall),
           AmountText(budget.amountMinor, budget.currency, style: t.textTheme.bodySmall),

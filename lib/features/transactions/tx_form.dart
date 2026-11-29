@@ -31,9 +31,11 @@ class TxFormData {
     this.receiptId,
     this.splitGroupId,
     this.recurringRuleId,
-    this.lowConfidence = const {},
+    Set<String>? lowConfidence,
     this.ai,
-  }) : occurredAt = occurredAt ?? DateTime.now();
+  })  : occurredAt = occurredAt ?? DateTime.now(),
+        // Mutable: fields are un-flagged as the user edits them.
+        lowConfidence = lowConfidence ?? <String>{};
 
   String id;
   TxType type;
@@ -171,12 +173,13 @@ class _TxFormState extends ConsumerState<TxForm> {
 
   void _defaults() {
     if (!mounted) return;
-    final accounts = ref.read(activeAccountsProvider);
-    if (d.accountId == null && accounts.isNotEmpty) {
-      setState(() => d.accountId = accounts.first.id);
-      widget.onChanged?.call();
-    }
+    _defaultAccount(ref.read(activeAccountsProvider));
     _loadFx();
+  }
+
+  /// Pre-selects the first account; also runs when accounts arrive after the form opened.
+  void _defaultAccount(List<Account> accounts) {
+    if (d.accountId == null && accounts.isNotEmpty) _changed(() => d.accountId = accounts.first.id);
   }
 
   void _loadFx() {
@@ -240,6 +243,7 @@ class _TxFormState extends ConsumerState<TxForm> {
     final s = S.of(context);
     final base = ref.watch(baseCurrencyProvider);
     final accounts = ref.watch(activeAccountsProvider);
+    ref.listen(activeAccountsProvider, (_, next) => _defaultAccount(next));
     final allAccounts = ref.watch(accountMapProvider);
     final cats = ref.watch(categoriesProvider).value ?? const <Category>[];
     final catMap = ref.watch(categoryMapProvider);
@@ -283,8 +287,8 @@ class _TxFormState extends ConsumerState<TxForm> {
         SizedBox(
           width: 96,
           child: DropdownButtonFormField<String>(
-            initialValue: d.currency,
             isExpanded: true,
+            initialValue: d.currency,
             decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 18)),
             items: {base, ...Money.commonCurrencies, d.currency}.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
             onChanged: (v) => _changed(() {
@@ -312,11 +316,19 @@ class _TxFormState extends ConsumerState<TxForm> {
       ],
       gap,
       DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: accountChoices.any((a) => a.id == d.accountId) ? d.accountId : null,
         decoration: _dec(d.type == TxType.transfer ? s.fromAccount : s.account, 'accountId', prefix: const Icon(Icons.account_balance_wallet_outlined)),
         items: [
           for (final a in accountChoices)
-            DropdownMenuItem(value: a.id, child: Row(children: [Icon(iconFor(a.icon), size: 18, color: Color(a.color)), const SizedBox(width: 8), Text(a.name)])),
+            DropdownMenuItem(
+              value: a.id,
+              child: Row(children: [
+                Icon(iconFor(a.icon), size: 18, color: Color(a.color)),
+                const SizedBox(width: 8),
+                Flexible(child: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ]),
+            ),
         ],
         onChanged: (v) => _changed(() {
           d.accountId = v;
@@ -326,6 +338,7 @@ class _TxFormState extends ConsumerState<TxForm> {
       if (d.type == TxType.transfer) ...[
         gap,
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: accountChoices.any((a) => a.id == d.toAccountId) ? d.toAccountId : null,
           decoration: _dec(s.toAccount, 'toAccountId', prefix: const Icon(Icons.call_received)),
           items: [for (final a in accountChoices.where((a) => a.id != d.accountId)) DropdownMenuItem(value: a.id, child: Text(a.name))],
@@ -352,7 +365,7 @@ class _TxFormState extends ConsumerState<TxForm> {
             child: Row(children: [
               CategoryAvatar(category: cat, size: 26),
               const SizedBox(width: 10),
-              Text(cat?.name ?? s.chooseCategory),
+              Expanded(child: Text(cat?.name ?? s.chooseCategory, maxLines: 1, overflow: TextOverflow.ellipsis)),
             ]),
           ),
         ),

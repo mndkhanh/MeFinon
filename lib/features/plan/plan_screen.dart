@@ -59,9 +59,18 @@ class _BudgetsTab extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text(s.totalBudget)),
-                    AmountText(totalSpent, base, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    const Text(' / '),
-                    AmountText(totalBudget, base),
+                    Flexible(
+                      flex: 2,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(children: [
+                          AmountText(totalSpent, base, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          const Text(' / '),
+                          AmountText(totalBudget, base),
+                        ]),
+                      ),
+                    ),
                   ]),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(value: totalBudget == 0 ? 0 : (totalSpent / totalBudget).clamp(0, 1).toDouble(), minHeight: 8),
@@ -315,6 +324,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
+            isExpanded: true,
             initialValue: _accountId,
             decoration: InputDecoration(labelText: s.linkAccount, border: const OutlineInputBorder(), helperText: s.linkAccountHelper),
             items: [DropdownMenuItem(value: null, child: Text(s.none)), for (final a in accounts) DropdownMenuItem(value: a.id, child: Text(a.name))],

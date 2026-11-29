@@ -129,11 +129,19 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Row(children: [
-                    Text(s.countTransactions(list.length), style: Theme.of(context).textTheme.bodySmall),
-                    const Spacer(),
-                    AmountText(totalIn, base, signed: true, colored: true, style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(width: 12),
-                    AmountText(-totalOut, base, colored: true, style: Theme.of(context).textTheme.bodySmall),
+                    Expanded(child: Text(s.countTransactions(list.length), style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis)),
+                    Flexible(
+                      flex: 2,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(children: [
+                          AmountText(totalIn, base, signed: true, colored: true, style: Theme.of(context).textTheme.bodySmall),
+                          const SizedBox(width: 12),
+                          AmountText(-totalOut, base, colored: true, style: Theme.of(context).textTheme.bodySmall),
+                        ]),
+                      ),
+                    ),
                   ]),
                 );
               }
@@ -210,6 +218,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
+            isExpanded: true,
             initialValue: f.categoryId,
             decoration: InputDecoration(labelText: s.category),
             items: [
@@ -220,6 +229,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
+            isExpanded: true,
             initialValue: f.accountId,
             decoration: InputDecoration(labelText: s.account),
             items: [

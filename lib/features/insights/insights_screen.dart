@@ -110,8 +110,7 @@ class _InsightCardState extends ConsumerState<_InsightCard> {
           const SizedBox(height: 8),
           if (i.kind == 'digest') _MarkdownLite(i.body) else Text(i.body),
           Row(children: [
-            Text(Dates.dateTime(i.createdAt, locale), style: Theme.of(context).textTheme.bodySmall),
-            const Spacer(),
+            Expanded(child: Text(Dates.dateTime(i.createdAt, locale), style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis)),
             if (txId != null) TextButton(onPressed: () => context.push('/transactions/$txId'), child: Text(s.view)),
             if (i.kind == 'budget') TextButton(onPressed: () => context.go('/plan'), child: Text(s.budgets)),
             IconButton(

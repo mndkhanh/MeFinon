@@ -232,6 +232,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
           TextField(controller: _name, autofocus: !editing, decoration: InputDecoration(labelText: s.name, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
           DropdownButtonFormField<AccountType>(
+            isExpanded: true,
             initialValue: _type,
             decoration: InputDecoration(labelText: s.type, border: const OutlineInputBorder()),
             items: [for (final t in AccountType.values) DropdownMenuItem(value: t, child: Text(s.accountTypeLabel(t)))],
@@ -260,6 +261,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
             SizedBox(
               width: 100,
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _currency,
                 decoration: const InputDecoration(border: OutlineInputBorder()),
                 items: {...Money.commonCurrencies, _currency}.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),

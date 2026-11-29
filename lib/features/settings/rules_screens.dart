@@ -124,6 +124,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<Cadence>(
+            isExpanded: true,
             initialValue: _cadence,
             decoration: InputDecoration(labelText: s.repeats, border: const OutlineInputBorder()),
             items: [for (final c in Cadence.values) DropdownMenuItem(value: c, child: Text(s.cadenceLabel(c)))],
@@ -149,6 +150,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: accounts.any((a) => a.id == _accountId) ? _accountId : null,
             decoration: InputDecoration(labelText: s.account, border: const OutlineInputBorder()),
             items: [for (final a in accounts) DropdownMenuItem(value: a.id, child: Text(a.name))],

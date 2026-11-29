@@ -125,6 +125,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
           TextField(controller: _name, autofocus: c == null, decoration: InputDecoration(labelText: s.name, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
+            isExpanded: true,
             initialValue: parents.any((p) => p.id == _parentId) ? _parentId : null,
             decoration: InputDecoration(labelText: s.parentCategory, border: const OutlineInputBorder()),
             items: [DropdownMenuItem(value: null, child: Text(s.none)), for (final p in parents) DropdownMenuItem(value: p.id, child: Text(p.name))],
