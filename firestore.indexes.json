@@ -1,13 +1,75 @@
 {
   "indexes": [
-    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "categoryId", "order": "ASCENDING" }, { "fieldPath": "occurredAt", "order": "DESCENDING" } ] },
-    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "accountId", "order": "ASCENDING" }, { "fieldPath": "occurredAt", "order": "DESCENDING" } ] },
-    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "merchantNormalized", "order": "ASCENDING" }, { "fieldPath": "occurredAt", "order": "DESCENDING" } ] },
-    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "type", "order": "ASCENDING" }, { "fieldPath": "occurredAt", "order": "DESCENDING" } ] }
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "accountId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "merchantNormalized",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "toAccountId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "DESCENDING"
+        }
+      ]
+    }
   ],
   "fieldOverrides": []
 }

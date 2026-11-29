@@ -25,21 +25,27 @@ export const extractFlow = ai.defineFlow(
     const snap = await receiptRef.get();
     if (!snap.exists) throw new HttpsError('not-found', 'Receipt not found');
     const receipt = snap.data()!;
-    const storagePath = receipt.storagePath as string;
-    if (!storagePath.startsWith(`users/${uid}/`)) throw new HttpsError('permission-denied', 'Bad storage path');
+    const paths = [receipt.storagePath as string, ...((receipt.extraPaths as string[] | undefined) ?? [])].slice(0, 5);
+    if (!paths.every((p) => typeof p === 'string' && p.startsWith(`users/${uid}/`))) {
+      throw new HttpsError('permission-denied', 'Bad storage path');
+    }
     const kind: 'receipt' | 'screenshot' = receipt.kind === 'screenshot' ? 'screenshot' : 'receipt';
 
     await receiptRef.update({ status: 'processing', updatedAt: FieldValue.serverTimestamp() });
 
     try {
       const [cfg, ctx] = await Promise.all([getAiConfig(), loadUserContext(uid)]);
-      const file = storage.bucket().file(storagePath);
-      const [bytes] = await file.download();
-      const [meta] = await file.getMetadata();
-      const contentType = (meta.contentType as string) || 'image/jpeg';
       const now = localNowString(ctx.timezone);
       const categoryNames = ctx.categories.map((c) => c.name);
-      const media = { media: { url: `data:${contentType};base64,${bytes.toString('base64')}`, contentType } };
+      // Multi-page receipts: every page goes to the model as its own image part.
+      const media = await Promise.all(
+        paths.map(async (path) => {
+          const file = storage.bucket().file(path);
+          const [[bytes], [meta]] = await Promise.all([file.download(), file.getMetadata()]);
+          const contentType = (meta.contentType as string) || 'image/jpeg';
+          return { media: { url: `data:${contentType};base64,${bytes.toString('base64')}`, contentType } };
+        }),
+      );
 
       const warnings: string[] = [];
       let drafts: DraftTransaction[];
@@ -47,7 +53,7 @@ export const extractFlow = ai.defineFlow(
       if (kind === 'receipt') {
         const { output } = await ai.generate({
           model: cfg.modelExtract,
-          prompt: [{ text: receiptPrompt(ctx.categories.filter((c) => c.kind === 'expense').map((c) => c.name), ctx.baseCurrency, now) }, media],
+          prompt: [{ text: receiptPrompt(ctx.categories.filter((c) => c.kind === 'expense').map((c) => c.name), ctx.baseCurrency, now) }, ...media],
           output: { schema: ReceiptModelOutput },
           config: { temperature: 0 },
         });
@@ -58,7 +64,7 @@ export const extractFlow = ai.defineFlow(
       } else {
         const { output } = await ai.generate({
           model: cfg.modelExtract,
-          prompt: [{ text: screenshotPrompt(categoryNames, ctx.baseCurrency, now) }, media],
+          prompt: [{ text: screenshotPrompt(categoryNames, ctx.baseCurrency, now) }, ...media],
           output: { schema: ScreenshotModelOutput },
           config: { temperature: 0 },
         });
