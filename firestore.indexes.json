@@ -71,5 +71,5 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [{ "collectionGroup": "_events", "fieldPath": "expireAt", "ttl": true, "indexes": [] }]
 }
