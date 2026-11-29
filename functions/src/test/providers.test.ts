@@ -4,11 +4,11 @@ import { parseProviders } from '../genkit.js';
 import { PROVIDER_DEFAULTS } from '../config.js';
 
 test('parseProviders keeps order, dedupes and ignores unknown names', () => {
-  assert.deepEqual(parseProviders(undefined), ['googleai']);
-  assert.deepEqual(parseProviders(''), ['googleai']);
+  assert.deepEqual(parseProviders(undefined), ['openai']);
+  assert.deepEqual(parseProviders(''), ['openai']);
   assert.deepEqual(parseProviders('openai'), ['openai']);
   assert.deepEqual(parseProviders(' OpenAI , googleai,openai,bogus'), ['openai', 'googleai']);
-  assert.deepEqual(parseProviders('bogus'), ['googleai']);
+  assert.deepEqual(parseProviders('bogus'), ['openai']);
 });
 
 test('every provider default model uses its own provider prefix', () => {

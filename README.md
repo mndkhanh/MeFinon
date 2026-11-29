@@ -83,7 +83,7 @@ cd functions
 npm test                                   # money, time, normalization, stats, projections
 npm run test:rules:emulated                # Firestore & Storage security rules
 npm run test:e2e                           # full emulator suite: triggers, balances, budgets, every callable
-AI_PROVIDERS=openai OPENAI_API_KEY=... npm run eval   # AI accuracy on your receipts
+OPENAI_API_KEY=... npm run eval   # AI accuracy on your receipts
 ```
 
 CI runs all of these except `eval` (`.github/workflows/ci.yml`).
@@ -108,10 +108,11 @@ CI runs all of these except `eval` (`.github/workflows/ci.yml`).
    only when that file exists.
 4. **Secrets and owner allow-list**:
    ```bash
-   # Pick the AI provider(s): openai, googleai, anthropic (comma-separated, first = default).
-   printf 'OWNER_EMAILS=you@example.com\nAI_PROVIDERS=openai\n' > functions/.env.<project-id>
-   # Set only the keys of the providers you listed:
+   echo "OWNER_EMAILS=you@example.com" > functions/.env.<project-id>
+   # AI provider: DEFAULT_PROVIDERS in functions/src/genkit.ts (default "openai"; also googleai,
+   # anthropic, comma-separated, first = default). Set only the keys of the providers listed:
    firebase functions:secrets:set OPENAI_API_KEY      # googleai: GEMINI_API_KEY, anthropic: ANTHROPIC_API_KEY
+   # (in a non-interactive shell add --data-file <file-with-the-key>)
    ```
 5. **Deploy**:
    ```bash

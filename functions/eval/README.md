@@ -23,7 +23,7 @@ long supermarket receipts, and screenshots of e-invoices.
 
 ```bash
 cd functions
-AI_PROVIDERS=openai OPENAI_API_KEY=sk-... npm run eval            # default model of the provider
+OPENAI_API_KEY=sk-... npm run eval                                # default model (OpenAI)
 AI_PROVIDERS=openai,googleai OPENAI_API_KEY=sk-... GEMINI_API_KEY=... npm run eval -- \
   openai/gpt-5.4-mini openai/gpt-5.5 googleai/gemini-2.5-flash
 ```

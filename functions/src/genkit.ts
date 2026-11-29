@@ -5,10 +5,13 @@ import { openAI } from '@genkit-ai/compat-oai/openai';
 import { defineSecret } from 'firebase-functions/params';
 
 /**
- * Model providers. AI_PROVIDERS (functions/.env.<project>) lists the providers this deployment
- * uses, e.g. "openai" or "googleai,anthropic". Only their API keys are required as secrets, so
- * you set exactly one key for a single-provider setup. The first provider is the default for
- * every AI task (see config.ts); Remote Config can point a task at any listed provider.
+ * Model providers. DEFAULT_PROVIDERS is what production deploys with: only those providers' API
+ * keys are required as secrets, and the first one supplies the default model for every AI task
+ * (see config.ts). Remote Config can point a task at any listed provider.
+ *
+ * Change providers by editing DEFAULT_PROVIDERS (not functions/.env.<project>: the deploy CLI
+ * decides which secrets to mount before it loads that file). The AI_PROVIDERS env var overrides
+ * it only for local runs such as the eval script.
  */
 export type Provider = 'googleai' | 'openai' | 'anthropic';
 
@@ -18,12 +21,14 @@ const SECRET_NAMES: Record<Provider, string> = {
   anthropic: 'ANTHROPIC_API_KEY',
 };
 
+export const DEFAULT_PROVIDERS = 'openai';
+
 export function parseProviders(raw: string | undefined): Provider[] {
-  const list = (raw ?? 'googleai')
+  const list = (raw || DEFAULT_PROVIDERS)
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter((s): s is Provider => s in SECRET_NAMES);
-  return list.length ? [...new Set(list)] : ['googleai'];
+  return list.length ? [...new Set(list)] : parseProviders(DEFAULT_PROVIDERS);
 }
 
 export const providers = parseProviders(process.env.AI_PROVIDERS);
