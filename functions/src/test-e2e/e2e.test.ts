@@ -180,6 +180,32 @@ test('parseQuickAdd returns a normalized draft', async () => {
   await assert.rejects(call('parseQuickAdd', { text: '' }), /INVALID_ARGUMENT/);
 });
 
+test('quick add debts: new person is proposed, known person is resolved', async () => {
+  const lend = await call('parseQuickAdd', { text: 'cho Nam mượn 500k' });
+  assert.equal(lend.draft.type, 'transfer');
+  assert.equal(lend.draft.amountMinor, 500000);
+  assert.equal(lend.draft.accountId, 'cash');
+  assert.equal(lend.draft.toAccountId, null);
+  assert.deepEqual(lend.draft.newPerson, { name: 'Nam', side: 'to' });
+
+  await user().collection('accounts').doc('nam').set({ name: 'Nam', type: 'person', currency: 'VND', openingBalanceMinor: 0, archived: false, sortOrder: 1000 });
+  const repaid = await call('parseQuickAdd', { text: 'Nam trả 200k' });
+  assert.equal(repaid.draft.accountId, 'nam');
+  assert.equal(repaid.draft.toAccountId, 'cash');
+  assert.equal(repaid.draft.newPerson, null);
+});
+
+test('lending and repayment move balances but are not income or spending', async () => {
+  const before = await stats('2026-11');
+  await user().collection('transactions').doc('lend').set(tx({ type: 'transfer', amountMinor: 500000, amountBaseMinor: 500000, toAccountId: 'nam', categoryId: null }));
+  await user().collection('transactions').doc('repay').set(tx({ type: 'transfer', accountId: 'nam', amountMinor: 200000, amountBaseMinor: 200000, toAccountId: 'cash', categoryId: null }));
+  await expectBalance('nam', 300000);
+  await expectBalance('cash', 750000 - 300000);
+  const after = await stats('2026-11');
+  assert.equal(after.expenseMinor ?? 0, before.expenseMinor ?? 0);
+  assert.equal(after.incomeMinor ?? 0, before.incomeMinor ?? 0);
+});
+
 test('extractReceipt: rule override, duplicate detection and status', async () => {
   await user().collection('merchantRules').doc('highlands-coffee').set({ categoryId: 'bills', merchant: 'Highlands Coffee', hits: 3 });
   await user().collection('transactions').doc('dup').set(

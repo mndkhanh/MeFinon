@@ -69,7 +69,7 @@ test('receipt draft: missing date and unknown category are low confidence', () =
 test('quick add: shorthand amount and account hint', () => {
   const { draft } = quickAddToDraft({
     type: 'expense', amountText: '45k', currency: null, merchant: 'Grab', note: 'to office',
-    suggestedCategory: 'Transport', accountHint: 'momo', toAccountHint: null, occurredAt: null, confidence: 0.9,
+    suggestedCategory: 'Transport', accountHint: 'momo', toAccountHint: null, occurredAt: null, debt: null, confidence: 0.9,
   }, ctx, now);
   assert.equal(draft.amountMinor, 45000);
   assert.equal(draft.accountId, 'momo');
@@ -80,7 +80,7 @@ test('quick add: shorthand amount and account hint', () => {
 test('quick add: transfer resolves both accounts and has no category', () => {
   const { draft } = quickAddToDraft({
     type: 'transfer', amountText: '2tr', currency: null, merchant: null, note: null,
-    suggestedCategory: null, accountHint: 'Vietcombank', toAccountHint: 'MoMo', occurredAt: null, confidence: 0.9,
+    suggestedCategory: null, accountHint: 'Vietcombank', toAccountHint: 'MoMo', occurredAt: null, debt: null, confidence: 0.9,
   }, ctx, now);
   assert.equal(draft.amountMinor, 2_000_000);
   assert.equal(draft.accountId, 'vcb');
@@ -92,7 +92,7 @@ test('quick add: transfer resolves both accounts and has no category', () => {
 test('quick add: unreadable amount yields warning', () => {
   const { draft, warnings } = quickAddToDraft({
     type: 'expense', amountText: 'some', currency: null, merchant: null, note: null,
-    suggestedCategory: null, accountHint: null, toAccountHint: null, occurredAt: null, confidence: 0.5,
+    suggestedCategory: null, accountHint: null, toAccountHint: null, occurredAt: null, debt: null, confidence: 0.5,
   }, ctx, now);
   assert.equal(draft.amountMinor, 0);
   assert.equal(draft.accountId, 'cash');
@@ -113,4 +113,58 @@ test('screenshot drafts map source app to account', () => {
   assert.equal(drafts[0].merchantNormalized, 'dien-luc');
   assert.equal(drafts[1].categoryId, 'salary');
   assert.ok(drafts[1].lowConfidenceFields.includes('amount'));
+});
+
+// ---------- Debts with people ----------
+
+const withNam: UserContext = {
+  ...ctx,
+  accounts: [...ctx.accounts, { id: 'nam', name: 'Nam', type: 'person', currency: 'VND', archived: false }, { id: 'an', name: 'An', type: 'person', currency: 'VND', archived: false }],
+};
+const debtNote = (action: 'lend' | 'borrow' | 'repaid_to_me' | 'repay', person: string, accountHint: string | null = null) => ({
+  type: 'transfer' as const, amountText: '500k', currency: null, merchant: null, note: null, suggestedCategory: null,
+  accountHint, toAccountHint: null, occurredAt: null, debt: { action, person }, confidence: 0.9,
+});
+
+test('debt: lending moves money from your account to the person', () => {
+  const { draft } = quickAddToDraft(debtNote('lend', 'nam'), withNam, now);
+  assert.equal(draft.type, 'transfer');
+  assert.equal(draft.accountId, 'cash');
+  assert.equal(draft.toAccountId, 'nam');
+  assert.equal(draft.categoryId, null);
+  assert.equal(draft.newPerson, null);
+});
+
+test('debt: being repaid moves money from the person into the named account', () => {
+  const { draft } = quickAddToDraft(debtNote('repaid_to_me', 'Nam', 'momo'), withNam, now);
+  assert.equal(draft.accountId, 'nam');
+  assert.equal(draft.toAccountId, 'momo');
+});
+
+test('debt: borrowing and repaying have the right direction', () => {
+  assert.equal(quickAddToDraft(debtNote('borrow', 'Nam'), withNam, now).draft.accountId, 'nam');
+  assert.equal(quickAddToDraft(debtNote('repay', 'Nam'), withNam, now).draft.toAccountId, 'nam');
+});
+
+test('debt: unknown person is created on save, on the right side', () => {
+  const lend = quickAddToDraft(debtNote('lend', 'Đức'), withNam, now).draft;
+  assert.equal(lend.toAccountId, null);
+  assert.deepEqual(lend.newPerson, { name: 'Đức', side: 'to' });
+  const borrow = quickAddToDraft(debtNote('borrow', 'Mai'), withNam, now).draft;
+  assert.equal(borrow.accountId, null);
+  assert.deepEqual(borrow.newPerson, { name: 'Mai', side: 'from' });
+});
+
+test('debt: person names match exactly (accent-insensitive), never fuzzily', () => {
+  const ctx2: UserContext = { ...withNam, accounts: [...withNam.accounts, { id: 'duc', name: 'Đức', type: 'person', currency: 'VND', archived: false }] };
+  assert.equal(quickAddToDraft(debtNote('lend', 'duc'), ctx2, now).draft.toAccountId, 'duc');
+  // "An" must not swallow "Vietcombank" (which contains "an") or the default cash account.
+  const { draft } = quickAddToDraft({ ...debtNote('lend', 'Nam'), debt: null, type: 'expense', accountHint: 'vietcombank', suggestedCategory: 'Transport' }, withNam, now);
+  assert.equal(draft.accountId, 'vcb');
+});
+
+test('debt: default account is never a person', () => {
+  const peopleFirst: UserContext = { ...ctx, accounts: [{ id: 'nam', name: 'Nam', type: 'person', currency: 'VND', archived: false }, ...ctx.accounts.slice(1)] };
+  const { draft } = quickAddToDraft({ ...debtNote('lend', 'x'), debt: null, type: 'expense' }, peopleFirst, now);
+  assert.equal(draft.accountId, 'momo');
 });

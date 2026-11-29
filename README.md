@@ -17,6 +17,7 @@ Product and technical spec: [`docs/SPEC.md`](docs/SPEC.md).
 | Ledger | Expenses, income, transfers, multi-currency with FX rate, splits across categories, tags, notes, search and filters |
 | Status | Net worth, account balances, monthly cash flow, category donut, 6-month trend |
 | Planning | Monthly budgets with 80% / 100% push alerts, savings goals, recurring rules with auto-posting |
+| Debts | Who owes you and whom you owe: lend, borrow, partial repayments, settle up, due dates with push reminders; quick add understands *"cho Nam mượn 500k"*, chat answers *"who still owes me?"* |
 | Insights | Weekly AI digest (Monday 08:00), unusual-expense alerts, subscription detection |
 | Ask MeFinon | Chat Q&A and what-if planning ("save 3tr/month → when do I hit 50tr?", "can I afford 15tr by March?"). Numbers come from deterministic server tools, never from the model |
 | Reports | By category / merchant / account / tag for 1–12 months, vs previous period |
@@ -37,7 +38,7 @@ lib/
   ui/           shared widgets and icons
 functions/      Cloud Functions (TypeScript, 2nd gen) + Genkit flows
   src/flows/    extract (receipt/screenshot), quickAdd, ask (tool calling)
-  src/triggers/ balances & monthly stats, budget alerts, digest, anomalies, recurring, auth
+  src/triggers/ balances & monthly stats, budget alerts, digest, anomalies, recurring, debt reminders, auth
   src/lib/      deterministic money/time/normalization/projection logic (unit-tested)
   src/eval/     receipt-extraction accuracy eval (see functions/eval/README.md)
 firestore.rules, storage.rules, firestore.indexes.json, remoteconfig.template.json

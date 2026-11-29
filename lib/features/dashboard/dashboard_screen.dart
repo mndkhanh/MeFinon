@@ -8,6 +8,7 @@ import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../../data/models.dart';
 import '../../l10n/strings.dart';
+import '../debts/debts_screen.dart' show DebtTotalsCard;
 import '../../ui/icons.dart';
 import '../../ui/widgets.dart';
 import '../capture/capture_sheet.dart';
@@ -48,6 +49,7 @@ class DashboardScreen extends ConsumerWidget {
         child: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
           const PendingReviewsBanner(),
           const _NetWorthCard(),
+          const _DebtsSummary(),
           AsyncView(
             value: statsAsync,
             data: (window) {
@@ -78,7 +80,7 @@ class _NetWorthCard extends ConsumerWidget {
     final s = S.of(context);
     final t = Theme.of(context);
     final base = ref.watch(baseCurrencyProvider);
-    final accounts = ref.watch(activeAccountsProvider);
+    final accounts = ref.watch(activeAccountsProvider).where((a) => a.type.isOwn).toList();
     final netWorth = ref.watch(netWorthProvider);
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -112,6 +114,25 @@ class _NetWorthCard extends ConsumerWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// Shown only while someone owes you or you owe someone.
+class _DebtsSummary extends ConsumerWidget {
+  const _DebtsSummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final base = ref.watch(baseCurrencyProvider);
+    final t = debtTotals(ref.watch(activeAccountsProvider), base);
+    if (t.owedToMe == 0 && t.iOwe == 0) return const SizedBox.shrink();
+    return DebtTotalsCard(
+      owedToMe: t.owedToMe,
+      iOwe: t.iOwe,
+      currency: base,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      onTap: () => context.push('/more/debts'),
     );
   }
 }

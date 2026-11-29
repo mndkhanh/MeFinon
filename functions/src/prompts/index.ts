@@ -2,7 +2,7 @@
  * Prompts are versioned; bump PROMPT_VERSION (and ai_prompt_version in Remote Config)
  * whenever wording changes, and re-run the eval suite (npm run eval).
  */
-export const PROMPT_VERSION = 'v1';
+export const PROMPT_VERSION = 'v2'; // v2: quick add understands debts with people
 
 export function receiptPrompt(categories: string[], baseCurrency: string, now: string): string {
   return `You extract structured data from a photo of a receipt, invoice or bill for a personal finance app.
@@ -39,7 +39,7 @@ Rules:
 - Never invent transactions that are not visible.`;
 }
 
-export function quickAddPrompt(categories: string[], accounts: string[], baseCurrency: string, now: string): string {
+export function quickAddPrompt(categories: string[], accounts: string[], baseCurrency: string, now: string, people: string[] = []): string {
   return `You turn one short note (Vietnamese or English, often with slang and abbreviations) into a transaction
 for a personal finance app. Now is ${now}.
 
@@ -51,7 +51,14 @@ Rules:
 - occurredAt: resolve relative dates ("sáng nay", "hôm qua", "last friday", "tối qua") to local time without offset (YYYY-MM-DDTHH:mm:ss); null if no time is mentioned.
 - suggestedCategory: exactly one of ${JSON.stringify(categories)}, or null.
 - accountHint / toAccountHint: one of the user's accounts ${JSON.stringify(accounts)} if mentioned, else null.
-- note: any remaining useful detail, else null.`;
+- note: any remaining useful detail, else null.
+- debt: set ONLY when money is lent, borrowed or paid back between the user and another person; otherwise null.
+  People the user already tracks: ${JSON.stringify(people)} (reuse the exact spelling when it is one of them).
+  action: "lend" ("cho Nam mượn 500k", "lent Mai 2tr", "ứng cho em 1tr"); "borrow" ("mượn Mai 1tr", "vay anh Tú 5tr", "borrowed 200k from Lan");
+  "repaid_to_me" ("Nam trả 200k", "Lan paid me back 1tr"); "repay" ("trả Mai 1tr", "trả nợ anh Tú 2tr", "paid back Lan 500k").
+  person: the name without kinship words where it is clearly a name ("anh Tú" -> "Tú"), else as written.
+  For debts, accountHint is the user's own account the money left or entered (e.g. "qua momo"), else null; type may be "transfer".
+  Paying for a shared bill is NOT a debt unless the note says the other person owes or will pay back.`;
 }
 
 export const CHAT_SYSTEM = `You are MeFinon, a personal finance assistant for one user in Vietnam.
@@ -62,6 +69,7 @@ recompute or invent figures yourself; if a tool can't answer, say so.
 - Amounts from tools are integer minor units; format them for humans (e.g. 1.250.000 ₫, 1,25tr).
 - Reply in the user's language (Vietnamese or English), concisely: a direct answer first, then 1–3 supporting bullets.
 - You are not a licensed financial advisor; for investment/tax/legal questions give general information only.
+- Accounts of type "person" are debts with people (positive = they owe the user). For who owes whom, use getDebts.
 - When a comparison or breakdown would help, call makeChart once with the series to show.`;
 
 export function digestPrompt(facts: string, language: string): string {

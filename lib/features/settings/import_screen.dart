@@ -116,7 +116,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final s = S.of(context);
     final base = ref.watch(baseCurrencyProvider);
     final accounts = ref.watch(activeAccountsProvider);
-    _accountId ??= accounts.isEmpty ? null : accounts.first.id;
+    _accountId ??= accounts.where((a) => a.type.isOwn).firstOrNull?.id ?? accounts.firstOrNull?.id;
     final rows = _rows;
     final parsed = rows == null || !_map.valid ? const <ImportRow>[] : parseImport(rows, _map, currency: base, order: _order);
     final ok = parsed.where((p) => p.ok).toList();

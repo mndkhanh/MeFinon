@@ -70,6 +70,7 @@ class SEn extends S {
         AccountType.ewallet => 'E-wallet',
         AccountType.savings => 'Savings',
         AccountType.investment => 'Investment',
+        AccountType.person => 'Person',
       };
 
   @override String get netWorth => 'Net worth';
@@ -180,7 +181,7 @@ class SEn extends S {
   @override String get voiceUnavailable => 'Speech recognition is not available.';
   @override String get listening => 'Listening…';
   @override String get parse => 'Understand';
-  @override List<String> get quickAddExamples => const ['coffee 45k', 'grab 32k to office', 'salary 25tr', 'groceries 350k yesterday'];
+  @override List<String> get quickAddExamples => const ['coffee 45k', 'grab 32k to office', 'salary 25tr', 'groceries 350k yesterday', 'lent Nam 500k'];
   @override String pendingCaptures(int n) => '${_pl(n, 'capture', 'captures')} waiting to upload';
   @override String pendingReviews(int n) => n == 1 ? '1 capture waiting for your review' : '$n captures waiting for your review';
   @override String savedCount(int n) => 'Saved ${countTransactions(n)}';
@@ -328,4 +329,32 @@ class SEn extends S {
   @override String get deleting => 'Deleting…';
   @override String get about => 'About';
   @override String get aboutText => 'Personal finance tracker with AI receipt capture. AI suggestions are always reviewed by you before saving.';
+  @override String get debts => 'Debts';
+  @override String get debtsHint => 'Money you lent or borrowed';
+  @override String get owedToMe => 'Owed to you';
+  @override String get iOwe => 'You owe';
+  @override String get addPerson => 'Add person';
+  @override String get editPerson => 'Edit person';
+  @override String get owesYou => 'owes you';
+  @override String get youOwe => 'you owe';
+  @override String get settled => 'Settled';
+  @override String get iGave => 'I gave money';
+  @override String get iGaveHint => 'Lend, or pay back what you owe';
+  @override String get iReceived => 'I got money';
+  @override String get iReceivedHint => 'Borrow, or get paid back';
+  @override String get settleUp => 'Settle up';
+  @override String get dueDate => 'Due date';
+  @override String get noDueDate => 'No due date';
+  @override String get overdue => 'Overdue';
+  @override String dueOn(String date) => 'Due $date';
+  @override String get existingDebt => 'Already owed (optional)';
+  @override String get theyOweMe => 'They owe me';
+  @override String get iOweThem => 'I owe them';
+  @override String get myAccount => 'My account';
+  @override String get noDebts => 'No debts yet';
+  @override String get noDebtsHint => 'Track money you lend or borrow. Quick add understands "lent Nam 500k".';
+  @override String newPersonWillBeAdded(String name) => '"$name" will be added to Debts.';
+  @override String get debtsNet => 'Debts (net)';
+  @override String get debtHistory => 'History';
+  @override String get settledPeople => 'Settled';
 }

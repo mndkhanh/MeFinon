@@ -77,6 +77,15 @@ const getBalances = ai.defineTool(
   async (_i, { context }) => fin.accountBalances(await userCtx(uidOf(context))),
 );
 
+const getDebts = ai.defineTool(
+  {
+    name: 'getDebts',
+    description: 'Money lent to / borrowed from people: who owes the user, whom the user owes, amounts, due dates, overdue flags, totals.',
+    inputSchema: z.object({}),
+  },
+  async (_i, { context }) => fin.debts(await userCtx(uidOf(context))),
+);
+
 const getBudgetStatus = ai.defineTool(
   { name: 'getBudgetStatus', description: 'Budget vs spent per category for a month.', inputSchema: z.object({ month: Month }) },
   async ({ month }, { context }) => fin.budgetStatus(await userCtx(uidOf(context)), month),
@@ -125,7 +134,7 @@ const makeChart = ai.defineTool(
 );
 
 const TOOLS = [
-  getMonthlySummary, getSpendingByCategory, findTransactions, getBalances, getBudgetStatus,
+  getMonthlySummary, getSpendingByCategory, findTransactions, getBalances, getDebts, getBudgetStatus,
   forecastMonthEnd, projectSavings, checkAffordability, getRecurringCharges, makeChart,
 ];
 

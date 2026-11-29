@@ -113,6 +113,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           SectionHeader(s.money),
           ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: Text(s.accounts), onTap: () => context.push('/more/accounts')),
+          ListTile(leading: const Icon(Icons.handshake_outlined), title: Text(s.debts), subtitle: Text(s.debtsHint), onTap: () => context.push('/more/debts')),
           ListTile(leading: const Icon(Icons.category_outlined), title: Text(s.categories), onTap: () => context.push('/more/categories')),
           ListTile(leading: const Icon(Icons.autorenew), title: Text(s.recurring), onTap: () => context.push('/more/recurring')),
           ListTile(leading: const Icon(Icons.bar_chart), title: Text(s.reports), onTap: () => context.push('/more/reports')),

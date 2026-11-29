@@ -320,6 +320,36 @@ abstract class S {
   String get deleting;
   String get about;
   String get aboutText;
+
+  // Debts
+  String get debts;
+  String get debtsHint;
+  String get owedToMe;
+  String get iOwe;
+  String get addPerson;
+  String get editPerson;
+  String get owesYou;
+  String get youOwe;
+  String get settled;
+  String get iGave;
+  String get iGaveHint;
+  String get iReceived;
+  String get iReceivedHint;
+  String get settleUp;
+  String get dueDate;
+  String get noDueDate;
+  String get overdue;
+  String dueOn(String date);
+  String get existingDebt;
+  String get theyOweMe;
+  String get iOweThem;
+  String get myAccount;
+  String get noDebts;
+  String get noDebtsHint;
+  String newPersonWillBeAdded(String name);
+  String get debtsNet;
+  String get debtHistory;
+  String get settledPeople;
 }
 
 class _Delegate extends LocalizationsDelegate<S> {

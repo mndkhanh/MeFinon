@@ -54,6 +54,7 @@ class LedgerRepository {
         AccountType.savings => 'savings',
         AccountType.investment => 'trending_up',
         AccountType.cash => 'wallet',
+        AccountType.person => 'person',
       };
       batch.set(col('accounts').doc(), Account(
         id: '',
@@ -103,6 +104,41 @@ class LedgerRepository {
   }
 
   Future<void> deleteAccount(String id) => col('accounts').doc(id).delete();
+
+  // ---------- Debts (people) ----------
+
+  /// Returns the active person account with this name (case/accent-insensitive), creating it if needed.
+  Future<String> findOrCreatePerson(String name, {required String currency, required List<Account> existing}) async {
+    String key(String v) => TextUtil.removeDiacritics(v).toLowerCase().trim();
+    final hit = existing.where((a) => a.isPerson && !a.archived && key(a.name) == key(name)).firstOrNull;
+    if (hit != null) return hit.id;
+    return saveAccount(newPerson(name: name.trim(), currency: currency, sortOrder: existing.length));
+  }
+
+  /// Records money moving between you and a person. [gave] = money left your [ownAccountId]
+  /// (lending, or paying back what you owe); otherwise money came in (borrowing, or being repaid).
+  Future<String> recordDebtMove({
+    required Account person,
+    required String ownAccountId,
+    required bool gave,
+    required int amountMinor,
+    required DateTime occurredAt,
+    String? note,
+  }) =>
+      saveTransaction(
+        Txn(
+          id: '',
+          type: TxType.transfer,
+          amountMinor: amountMinor,
+          currency: person.currency,
+          amountBaseMinor: amountMinor,
+          accountId: gave ? ownAccountId : person.id,
+          toAccountId: gave ? person.id : ownAccountId,
+          occurredAt: occurredAt,
+          note: (note == null || note.trim().isEmpty) ? null : note.trim(),
+        ),
+        learnCategory: false,
+      );
 
   // ---------- Categories ----------
 

@@ -59,6 +59,15 @@ export const QuickAddModelOutput = z.object({
   accountHint: z.string().nullable().describe('Account name the user mentioned (cash, momo, vcb...), or null'),
   toAccountHint: z.string().nullable(),
   occurredAt: z.string().nullable().describe('ISO-8601 local date-time resolved against "now"; null if not mentioned'),
+  debt: z
+    .object({
+      action: z.enum(['lend', 'borrow', 'repaid_to_me', 'repay']).describe(
+        'lend: user gives/lends money to the person; borrow: user borrows/receives a loan; repaid_to_me: the person pays the user back; repay: the user pays the person back',
+      ),
+      person: z.string().describe("The other person's name as written"),
+    })
+    .nullable()
+    .describe('Only when money is lent, borrowed or repaid between the user and another person; else null'),
   confidence: z.number().min(0).max(1),
 });
 export type QuickAddModelOutput = z.infer<typeof QuickAddModelOutput>;
@@ -85,6 +94,8 @@ export const DraftTransaction = z.object({
   lowConfidenceFields: z.array(z.string()),
   duplicateOfTxId: z.string().nullable(),
   categorySource: z.enum(['rule', 'ai', 'none']),
+  /** Debt with someone not tracked yet: the app creates this person on save, on the null side. */
+  newPerson: z.object({ name: z.string(), side: z.enum(['from', 'to']) }).nullable().optional(),
 });
 export type DraftTransaction = z.infer<typeof DraftTransaction>;
 

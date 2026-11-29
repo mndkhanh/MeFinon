@@ -80,6 +80,7 @@ MeFinon is a personal (single-owner) mobile app for tracking income, expenses, a
 | F-LED-5 | Split transaction across categories (e.g. a supermarket receipt split into groceries and household) | v1.1 |
 | F-LED-6 | Multi-currency, with the exchange rate stored per transaction and reports converted to the base currency | v1.1 |
 | F-LED-7 | Recurring transaction rules, either detected or created manually | v1.1 |
+| F-LED-8 | Debts with people: who owes you and whom you owe, lend / borrow / partial repayments, optional due date with push reminders, settle up; quick add and chat understand them ("cho Nam mượn 500k", "who still owes me?") | v1.1 |
 
 ### 3.3 Planning & Status
 | ID | Requirement | Priority |
@@ -197,8 +198,12 @@ users/{uid}
   displayName, baseCurrency ("VND"), locale ("vi-VN"), timezone, createdAt
 
 users/{uid}/accounts/{accountId}
-  name, type: cash|bank|credit_card|ewallet|savings|investment
+  name, type: cash|bank|credit_card|ewallet|savings|investment|person
   currency, openingBalanceMinor, archived, color, icon, createdAt
+  dueAt?, remindedFor?        # person (debt) accounts only; remindedFor is written by the reminder job
+  # A person account is a debt (F-LED-8): balance > 0 = they owe you, < 0 = you owe them.
+  # Lending / paying back = transfer from your account to the person; borrowing / being repaid = the reverse.
+  # Debts therefore count in net worth but never as income or spending.
 
 users/{uid}/categories/{categoryId}
   name, kind: expense|income, parentId?, icon, color, archived, sortOrder
@@ -266,6 +271,7 @@ users/{uid}/insights/{insightId}
 
 ### 6.2 Natural-language Quick Add (`parseQuickAdd`)
 Text in, then a Flash model with structured output returns `{type, amount, currency, merchant?, category?, account?, occurredAt}`. Relative dates ("hôm qua", "last Friday") are resolved using the user's timezone. Vietnamese shorthand (`k` = thousand, `tr`/`m` = million) is handled. Same review and confirm flow as receipts.
+Debts: the model also returns `debt: {action: lend|borrow|repaid_to_me|repay, person}`; code turns it into a transfer with the person account. People are matched by exact name (case- and accent-insensitive, never fuzzily); an unknown name comes back as `newPerson` and the app creates that person when the user saves.
 
 ### 6.3 Ask MeFinon (`askFinances`) — v1.1
 - **The LLM never does arithmetic over raw data.** It uses **tool calling** with server-side tools:
@@ -323,6 +329,7 @@ Financial data is sensitive, so even a single-user app gets proper security.
 3. **Transactions:** grouped by day, with search, filters, and swipe to edit or delete.
 4. **Transaction detail:** fields, receipt image, line items, AI metadata.
 5. **Accounts:** list with balances; account detail with history.
+5a. **Debts** (More → Debts): owed-to-you / you-owe totals, people with overdue flags, per-person history with *I gave money*, *I got money* and *Settle up*.
 6. **Budgets:** per-category progress for the month.
 7. **Insights / Ask:** digest cards and chat.
 8. **Settings:** base currency, categories, merchant rules, security lock, export, delete.
@@ -380,6 +387,7 @@ All phases M0–M5 are implemented. These are the places where the build differs
 | Gemini by default | **OpenAI** by default (`DEFAULT_PROVIDERS` in `functions/src/genkit.ts`); Gemini and Claude still pluggable | Owner's choice; only the listed providers' keys are required |
 | App Check (Play Integrity + App Attest) | **Removed** | Owner's choice; Play Integrity needs Play Store distribution |
 | Owner allow-list via a blocking Auth function | **Open sign-up**; optional `OWNER_EMAILS` limits callables | Owner's choice; avoids requiring Identity Platform. Data stays per-user via security rules |
+| Debts (F-LED-8) as a separate collection | A `person` **account type**; lending and repaying are transfers; daily `debtReminders` job (08:00) | Balances, history, net worth, offline and export reuse the ledger; no new aggregates |
 
 **Verification:** `flutter analyze` is clean. The tests are 72 Flutter tests (unit, repository, and widget smoke tests of every screen in both languages), 30 function unit tests, 7 security-rules tests and 15 end-to-end emulator tests. The end-to-end tests use a deterministic fake model and cover triggers, balances, budget alerts, rebuild and every callable. The Android debug APK builds.
 

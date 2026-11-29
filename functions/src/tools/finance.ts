@@ -127,6 +127,35 @@ export async function accountBalances(ctx: UserContext) {
   };
 }
 
+/** Debts with people (person accounts). balance > 0: they owe the user; < 0: the user owes them. */
+export async function debts(ctx: UserContext, now = new Date()) {
+  const snap = await userRef(ctx.uid).collection('accounts').where('type', '==', 'person').get();
+  const people = snap.docs
+    .filter((d) => !d.data().archived)
+    .map((d) => {
+      const a = d.data();
+      const balanceMinor = (a.balanceMinor as number) ?? (a.openingBalanceMinor as number) ?? 0;
+      const due = (a.dueAt as Timestamp | null | undefined)?.toDate() ?? null;
+      return {
+        name: a.name as string,
+        currency: a.currency as string,
+        balanceMinor,
+        direction: balanceMinor > 0 ? 'owes_user' : balanceMinor < 0 ? 'user_owes' : 'settled',
+        amountMinor: Math.abs(balanceMinor),
+        dueDate: due ? due.toISOString().slice(0, 10) : null,
+        overdue: !!due && balanceMinor !== 0 && due.getTime() < now.getTime(),
+      };
+    })
+    .sort((a, b) => b.amountMinor - a.amountMinor);
+  const inBase = people.filter((p) => p.currency === ctx.baseCurrency);
+  return {
+    currency: ctx.baseCurrency,
+    owedToUserMinor: inBase.filter((p) => p.balanceMinor > 0).reduce((s, p) => s + p.balanceMinor, 0),
+    userOwesMinor: inBase.filter((p) => p.balanceMinor < 0).reduce((s, p) => s - p.balanceMinor, 0),
+    people,
+  };
+}
+
 export async function budgetStatus(ctx: UserContext, month: string) {
   const [budgets, stats] = await Promise.all([
     userRef(ctx.uid).collection('budgets').get(),

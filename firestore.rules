@@ -26,14 +26,16 @@ service cloud.firestore {
       match /accounts/{accountId} {
         function validAccount() {
           return data().name is string && data().name.size() > 0 && data().name.size() <= 60
-            && data().type in ['cash', 'bank', 'credit_card', 'ewallet', 'savings', 'investment']
+            && data().type in ['cash', 'bank', 'credit_card', 'ewallet', 'savings', 'investment', 'person']
             && isCurrency(data().currency)
             && isMoney(data().openingBalanceMinor)
-            && data().archived is bool;
+            && data().archived is bool
+            && (!('dueAt' in data()) || data().dueAt == null || data().dueAt is timestamp);
         }
         allow read: if isOwner(uid);
         allow create: if isOwner(uid) && validAccount() && !('balanceMinor' in data());
-        allow update: if isOwner(uid) && validAccount() && !changed().hasAny(['balanceMinor']);
+        // remindedFor: set by the debt-reminder job only.
+        allow update: if isOwner(uid) && validAccount() && !changed().hasAny(['balanceMinor', 'remindedFor']);
         allow delete: if isOwner(uid);
       }
 

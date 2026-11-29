@@ -1,0 +1,10 @@
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
+
+if (!getApps().length) initializeApp();
+
+export const db = getFirestore();
+export const storage = getStorage();
+
+export const userRef = (uid: string) => db.collection('users').doc(uid);

@@ -75,10 +75,19 @@ if (process.env.FUNCTIONS_EMULATOR && process.env.MEFINON_FAKE_AI === '1') {
           { type: 'income', amount: 500000, currency: 'VND', counterparty: 'Nguyen Van A', description: null, occurredAt: '2026-11-27T10:00:00', suggestedCategory: null, confidence: 0.8 },
         ],
       };
+    } else if (text.includes('short note') && /mượn|trả/.test(text.split('\n').pop() ?? '')) {
+      // "cho Nam mượn 500k" / "Nam trả 200k": debt with a person.
+      const note = text.split('\n').pop() ?? '';
+      const lend = note.includes('mượn');
+      out = {
+        type: 'transfer', amountText: lend ? '500k' : '200k', currency: null, merchant: null, note: null, suggestedCategory: null,
+        accountHint: null, toAccountHint: null, occurredAt: null, confidence: 0.9,
+        debt: { action: lend ? 'lend' : 'repaid_to_me', person: 'Nam' },
+      };
     } else if (text.includes('short note')) {
       out = {
         type: 'expense', amountText: '45k', currency: null, merchant: 'Grab', note: null, suggestedCategory: 'Transport',
-        accountHint: 'cash', toAccountHint: null, occurredAt: null, confidence: 0.9,
+        accountHint: 'cash', toAccountHint: null, occurredAt: null, debt: null, confidence: 0.9,
       };
     } else if (req.tools?.some((t) => t.name === 'getBalances')) {
       // Chat: first turn calls a tool, second turn answers from the tool's output. This proves the

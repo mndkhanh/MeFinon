@@ -29,8 +29,10 @@ class AccountsScreen extends ConsumerWidget {
       body: AsyncView(
         value: ref.watch(accountsProvider),
         data: (all) {
-          final active = all.where((a) => !a.archived).toList();
-          final archived = all.where((a) => a.archived).toList();
+          // People (debts) have their own screen; their balances still count in net worth.
+          final active = all.where((a) => !a.archived && a.type.isOwn).toList();
+          final archived = all.where((a) => a.archived && a.type.isOwn).toList();
+          final debts = debtTotals(all, base);
           final liquid = active.where((a) => a.type.isLiquid && a.currency == base).fold<int>(0, (x, a) => x + a.balance);
           final debt = active.where((a) => a.type == AccountType.creditCard && a.currency == base).fold<int>(0, (x, a) => x + a.balance);
           return ListView(padding: const EdgeInsets.only(bottom: 96), children: [
@@ -44,6 +46,17 @@ class AccountsScreen extends ConsumerWidget {
                   Row(children: [Expanded(child: Text(s.liquidMoney)), AmountText(liquid, base)]),
                   const SizedBox(height: 6),
                   Row(children: [Expanded(child: Text(s.cardDebt)), AmountText(debt, base, colored: true)]),
+                  if (debts.owedToMe != 0 || debts.iOwe != 0) ...[
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: () => context.push('/more/debts'),
+                      child: Row(children: [
+                        Expanded(child: Text(s.debtsNet)),
+                        AmountText(debts.owedToMe - debts.iOwe, base, colored: true),
+                        const Icon(Icons.chevron_right, size: 18),
+                      ]),
+                    ),
+                  ],
                 ]),
               ),
             ),
@@ -86,7 +99,7 @@ class AccountDetailScreen extends ConsumerWidget {
     final s = S.of(context);
     final account = ref.watch(accountMapProvider)[accountId];
     if (account == null) return Scaffold(appBar: AppBar(), body: EmptyState(icon: Icons.account_balance_wallet_outlined, title: s.accountNotFound));
-    final txAsync = ref.watch(_accountTxProvider(accountId));
+    final txAsync = ref.watch(accountTxProvider(accountId));
     return Scaffold(
       appBar: AppBar(title: Text(account.name), actions: [
         IconButton(tooltip: s.edit, icon: const Icon(Icons.edit_outlined), onPressed: () => showAccountEditor(context, ref, account)),
@@ -125,7 +138,7 @@ final _outgoingProvider = StreamProvider.family<List<Txn>, String>((ref, id) => 
 final _incomingProvider = StreamProvider.family<List<Txn>, String>((ref, id) => _byField(ref, 'toAccountId', id));
 
 /// Everything touching the account: its own transactions plus transfers into it.
-final _accountTxProvider = Provider.family<AsyncValue<List<Txn>>, String>((ref, id) {
+final accountTxProvider = Provider.family<AsyncValue<List<Txn>>, String>((ref, id) {
   final out = ref.watch(_outgoingProvider(id));
   final inc = ref.watch(_incomingProvider(id));
   if (out.hasError) return AsyncValue.error(out.error!, out.stackTrace ?? StackTrace.current);
@@ -189,6 +202,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
             color: _color,
             icon: _icon,
             sortOrder: widget.account?.sortOrder ?? ref.read(accountsProvider).value?.length ?? 0,
+            dueAt: widget.account?.dueAt,
           ));
       if (mounted) Navigator.pop(context);
     } finally {
@@ -203,10 +217,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
     final used = await repo.accountHasTransactions(a.id);
     if (!mounted) return;
     if (used) {
-      await repo.saveAccount(Account(
-        id: a.id, name: a.name, type: a.type, currency: a.currency, openingBalanceMinor: a.openingBalanceMinor,
-        archived: !a.archived, color: a.color, icon: a.icon, sortOrder: a.sortOrder,
-      ));
+      await repo.saveAccount(a.copyWith(archived: !a.archived));
       if (mounted) {
         Navigator.pop(context);
         showSnack(context, a.archived ? s.unarchived : s.archivedHint);
@@ -236,7 +247,9 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
             isExpanded: true,
             initialValue: _type,
             decoration: InputDecoration(labelText: s.type, border: const OutlineInputBorder()),
-            items: [for (final t in AccountType.values) DropdownMenuItem(value: t, child: Text(s.accountTypeLabel(t)))],
+            items: [
+              for (final t in AccountType.values.where((t) => t.isOwn || t == _type)) DropdownMenuItem(value: t, child: Text(s.accountTypeLabel(t))),
+            ],
             onChanged: (v) => setState(() {
               _type = v ?? _type;
               _icon = switch (_type) {
@@ -246,6 +259,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
                 AccountType.ewallet => 'phone_iphone',
                 AccountType.savings => 'savings',
                 AccountType.investment => 'trending_up',
+                AccountType.person => 'person',
               };
             }),
           ),

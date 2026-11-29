@@ -9,6 +9,7 @@ import '../features/capture/quick_add_screen.dart';
 import '../features/capture/review_screen.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
+import '../features/debts/debts_screen.dart';
 import '../features/insights/ask_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -100,6 +101,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         path: '/more/accounts/:id',
         builder: (_, s) => AccountDetailScreen(accountId: s.pathParameters['id']!),
+      ),
+      GoRoute(parentNavigatorKey: _rootKey, path: '/more/debts', builder: (_, _) => const DebtsScreen()),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/more/debts/:id',
+        builder: (_, s) => DebtDetailScreen(personId: s.pathParameters['id']!),
       ),
       GoRoute(parentNavigatorKey: _rootKey, path: '/more/categories', builder: (_, _) => const CategoriesScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: '/more/recurring', builder: (_, _) => const RecurringScreen()),
