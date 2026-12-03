@@ -94,6 +94,16 @@ test('clients cannot set cached balances', async () => {
   await assertFails(updateDoc(doc(alice(), 'users/alice/accounts/a1'), { balanceMinor: 5 }));
 });
 
+test('debts: person accounts with an optional due date', async () => {
+  const p = 'users/alice/accounts/nam';
+  await assertSucceeds(setDoc(doc(alice(), p), account({ name: 'Nam', type: 'person', openingBalanceMinor: -200000, dueAt: new Date() })));
+  await assertSucceeds(updateDoc(doc(alice(), p), { dueAt: null }));
+  await assertFails(updateDoc(doc(alice(), p), { dueAt: 'tomorrow' }));
+  await assertFails(updateDoc(doc(alice(), p), { remindedFor: '2026-12-01' }));
+  await assertFails(setDoc(doc(alice(), 'users/alice/accounts/x'), account({ type: 'friend' })));
+  await assertSucceeds(setDoc(doc(alice(), 'users/alice/transactions/lend'), tx({ type: 'transfer', accountId: 'cash', toAccountId: 'nam' })));
+});
+
 test('server-maintained data is read-only for clients', async () => {
   await assertFails(setDoc(doc(alice(), 'users/alice/monthlyStats/2026-11'), { expenseMinor: 0 }));
   await assertSucceeds(getDoc(doc(alice(), 'users/alice/monthlyStats/2026-11')));

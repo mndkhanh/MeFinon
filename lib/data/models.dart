@@ -25,7 +25,10 @@ enum AccountType {
   creditCard('credit_card'),
   ewallet,
   savings,
-  investment;
+  investment,
+
+  /// A person you lend to or borrow from. Balance > 0: they owe you; < 0: you owe them.
+  person;
 
   const AccountType([this._wire]);
   final String? _wire;
@@ -34,6 +37,9 @@ enum AccountType {
 
   /// Counted as spendable money in affordability checks.
   bool get isLiquid => this == cash || this == bank || this == ewallet || this == savings;
+
+  /// Money you hold yourself (everything except debts with people).
+  bool get isOwn => this != person;
 }
 
 class Account {
@@ -48,6 +54,7 @@ class Account {
     this.color = 0xFF2E7D32,
     this.icon = 'wallet',
     this.sortOrder = 0,
+    this.dueAt,
   });
 
   final String id;
@@ -63,7 +70,25 @@ class Account {
   final String icon;
   final int sortOrder;
 
+  /// Debts only: when the money should be paid back (optional).
+  final DateTime? dueAt;
+
   int get balance => balanceMinor ?? openingBalanceMinor;
+  bool get isPerson => type == AccountType.person;
+
+  Account copyWith({String? name, bool? archived, DateTime? dueAt, bool clearDueAt = false, int? openingBalanceMinor}) => Account(
+        id: id,
+        name: name ?? this.name,
+        type: type,
+        currency: currency,
+        openingBalanceMinor: openingBalanceMinor ?? this.openingBalanceMinor,
+        balanceMinor: balanceMinor,
+        archived: archived ?? this.archived,
+        color: color,
+        icon: icon,
+        sortOrder: sortOrder,
+        dueAt: clearDueAt ? null : (dueAt ?? this.dueAt),
+      );
 
   factory Account.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
     final m = d.data() ?? {};
@@ -78,6 +103,7 @@ class Account {
       color: _int(m['color'], 0xFF2E7D32),
       icon: m['icon'] as String? ?? 'wallet',
       sortOrder: _int(m['sortOrder']),
+      dueAt: _dateOrNull(m['dueAt']),
     );
   }
 
@@ -90,7 +116,32 @@ class Account {
         'color': color,
         'icon': icon,
         'sortOrder': sortOrder,
+        'dueAt': dueAt == null ? null : Timestamp.fromDate(dueAt!),
       };
+}
+
+/// A new debt counterpart (person account) with no starting balance.
+Account newPerson({required String name, required String currency, int sortOrder = 0, int openingBalanceMinor = 0, DateTime? dueAt}) => Account(
+      id: '',
+      name: name,
+      type: AccountType.person,
+      currency: currency,
+      openingBalanceMinor: openingBalanceMinor,
+      color: 0xFF6D4C41,
+      icon: 'person',
+      sortOrder: 1000 + sortOrder,
+      dueAt: dueAt,
+    );
+
+/// Totals across active debts in [currency]: what people owe you and what you owe (both ≥ 0).
+({int owedToMe, int iOwe}) debtTotals(Iterable<Account> accounts, String currency) {
+  var owed = 0, owe = 0;
+  for (final a in accounts) {
+    if (!a.isPerson || a.archived || a.currency != currency) continue;
+    if (a.balance > 0) owed += a.balance;
+    if (a.balance < 0) owe -= a.balance;
+  }
+  return (owedToMe: owed, iOwe: owe);
 }
 
 enum CategoryKind { expense, income }
@@ -573,6 +624,8 @@ class Draft {
     this.lowConfidenceFields = const [],
     this.duplicateOfTxId,
     this.categorySource = 'none',
+    this.newPersonName,
+    this.newPersonIsSource = false,
   });
 
   TxType type;
@@ -593,6 +646,12 @@ class Draft {
   String? duplicateOfTxId;
   String categorySource;
 
+  /// Debt with someone not tracked yet: create this person on save.
+  String? newPersonName;
+
+  /// True when the new person is the transfer source (they gave the user money).
+  bool newPersonIsSource;
+
   factory Draft.fromMap(Map<String, dynamic> m) => Draft(
         type: TxType.values.firstWhere((t) => t.name == m['type'], orElse: () => TxType.expense),
         amountMinor: _int(m['amountMinor']),
@@ -611,6 +670,8 @@ class Draft {
         lowConfidenceFields: (m['lowConfidenceFields'] as List?)?.cast<String>() ?? const [],
         duplicateOfTxId: m['duplicateOfTxId'] as String?,
         categorySource: m['categorySource'] as String? ?? 'none',
+        newPersonName: (m['newPerson'] as Map?)?['name'] as String?,
+        newPersonIsSource: (m['newPerson'] as Map?)?['side'] == 'from',
       );
 
   /// Snapshot of the AI's original values, to record which fields the user corrected.

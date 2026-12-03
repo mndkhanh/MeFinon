@@ -10,6 +10,7 @@ import { stats } from '../lib/projections.js';
 import { monthKey } from '../lib/time.js';
 import { notifyUser } from '../lib/notify.js';
 import { nextDate } from '../lib/recurring.js';
+import { debtReminder } from '../lib/debts.js';
 import { digestPrompt } from '../prompts/index.js';
 import * as fin from '../tools/finance.js';
 import { callableOptions, REGION, requireUid } from '../flows/common.js';
@@ -229,4 +230,46 @@ async function postDueRule(uid: string, ref: FirebaseFirestore.DocumentReference
     }
     t.update(ref, { nextExpectedAt: Timestamp.fromDate(next) });
   });
+}
+
+/** Daily: reminds about debts due tomorrow, today or overdue (once per due date). */
+export const debtReminders = onSchedule(
+  { schedule: 'every day 08:00', timeZone: TZ, region: REGION, timeoutSeconds: 300 },
+  async () => {
+    const now = new Date();
+    for (const uid of await allUserIds()) {
+      try {
+        await remindDebts(uid, now);
+      } catch (err) {
+        console.error('debtReminders failed', { uid, err });
+      }
+    }
+  },
+);
+
+export async function remindDebts(uid: string, now = new Date()): Promise<number> {
+  const [user, people] = await Promise.all([
+    userRef(uid).get(),
+    userRef(uid).collection('accounts').where('type', '==', 'person').get(),
+  ]);
+  const u = user.data() ?? {};
+  const tz = (u.timezone as string) ?? TZ;
+  const lang = String(u.locale ?? 'vi').startsWith('vi') ? 'vi' : 'en';
+  let sent = 0;
+  for (const doc of people.docs) {
+    const a = doc.data();
+    const r = debtReminder({
+      name: a.name,
+      currency: a.currency ?? 'VND',
+      balanceMinor: (a.balanceMinor as number) ?? (a.openingBalanceMinor as number) ?? 0,
+      dueAt: (a.dueAt as Timestamp | null | undefined)?.toDate() ?? null,
+      archived: !!a.archived,
+      remindedFor: a.remindedFor ?? null,
+    }, now, tz, lang);
+    if (!r) continue;
+    await notifyUser(uid, r.title, r.body, { route: '/more/debts/' + doc.id });
+    await doc.ref.update({ remindedFor: r.key });
+    sent++;
+  }
+  return sent;
 }

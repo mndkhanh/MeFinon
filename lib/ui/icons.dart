@@ -32,6 +32,7 @@ const _icons = <String, IconData>{
   'wallet': Icons.account_balance_wallet,
   'account_balance': Icons.account_balance,
   'credit_card': Icons.credit_card,
+  'person': Icons.person_outline,
 };
 
 IconData iconFor(String name) => _icons[name] ?? Icons.category;

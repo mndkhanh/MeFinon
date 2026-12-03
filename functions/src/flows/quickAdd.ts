@@ -2,7 +2,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'genkit';
 import { ai, aiSecrets } from '../genkit.js';
 import { getAiConfig } from '../config.js';
-import { loadUserContext } from '../lib/userContext.js';
+import { loadUserContext, ownAccounts } from '../lib/userContext.js';
 import { quickAddToDraft } from '../lib/normalize.js';
 import { localNowString } from '../lib/time.js';
 import { PROMPT_VERSION, quickAddPrompt } from '../prompts/index.js';
@@ -26,9 +26,10 @@ export const quickAddFlow = ai.defineFlow(
       model: cfg.modelQuickAdd,
       system: quickAddPrompt(
         ctx.categories.map((c) => c.name),
-        ctx.accounts.map((a) => a.name),
+        ownAccounts(ctx).map((a) => a.name),
         ctx.baseCurrency,
         localNowString(ctx.timezone),
+        ctx.accounts.filter((a) => a.type === 'person').map((a) => a.name),
       ),
       prompt: text,
       output: { schema: QuickAddModelOutput },

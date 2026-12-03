@@ -68,6 +68,7 @@ class SVi extends S {
         AccountType.ewallet => 'Ví điện tử',
         AccountType.savings => 'Tiết kiệm',
         AccountType.investment => 'Đầu tư',
+        AccountType.person => 'Người',
       };
 
   @override String get netWorth => 'Tài sản ròng';
@@ -178,7 +179,7 @@ class SVi extends S {
   @override String get voiceUnavailable => 'Thiết bị không hỗ trợ nhận dạng giọng nói.';
   @override String get listening => 'Đang nghe…';
   @override String get parse => 'Phân tích';
-  @override List<String> get quickAddExamples => const ['cà phê 45k', 'grab 32k đi làm', 'lương 25tr', 'đi chợ 350k hôm qua'];
+  @override List<String> get quickAddExamples => const ['cà phê 45k', 'grab 32k đi làm', 'lương 25tr', 'đi chợ 350k hôm qua', 'cho Nam mượn 500k'];
   @override String pendingCaptures(int n) => '$n ảnh đang chờ tải lên';
   @override String pendingReviews(int n) => '$n ảnh đang chờ bạn kiểm tra';
   @override String savedCount(int n) => 'Đã lưu $n giao dịch';
@@ -326,4 +327,32 @@ class SVi extends S {
   @override String get deleting => 'Đang xóa…';
   @override String get about => 'Giới thiệu';
   @override String get aboutText => 'Ứng dụng quản lý tài chính cá nhân với AI đọc hóa đơn. Mọi gợi ý của AI đều được bạn kiểm tra trước khi lưu.';
+  @override String get debts => 'Nợ & cho mượn';
+  @override String get debtsHint => 'Tiền bạn cho mượn hoặc đi vay';
+  @override String get owedToMe => 'Người khác nợ bạn';
+  @override String get iOwe => 'Bạn nợ';
+  @override String get addPerson => 'Thêm người';
+  @override String get editPerson => 'Sửa thông tin';
+  @override String get owesYou => 'nợ bạn';
+  @override String get youOwe => 'bạn nợ';
+  @override String get settled => 'Đã xong';
+  @override String get iGave => 'Tôi đưa tiền';
+  @override String get iGaveHint => 'Cho mượn, hoặc trả nợ';
+  @override String get iReceived => 'Tôi nhận tiền';
+  @override String get iReceivedHint => 'Đi vay, hoặc được trả nợ';
+  @override String get settleUp => 'Tất toán';
+  @override String get dueDate => 'Hạn trả';
+  @override String get noDueDate => 'Không có hạn';
+  @override String get overdue => 'Quá hạn';
+  @override String dueOn(String date) => 'Hạn $date';
+  @override String get existingDebt => 'Số nợ hiện có (tuỳ chọn)';
+  @override String get theyOweMe => 'Họ nợ tôi';
+  @override String get iOweThem => 'Tôi nợ họ';
+  @override String get myAccount => 'Tài khoản của tôi';
+  @override String get noDebts => 'Chưa có khoản nợ nào';
+  @override String get noDebtsHint => 'Ghi lại tiền cho mượn hoặc đi vay. Nhập nhanh hiểu cả "cho Nam mượn 500k".';
+  @override String newPersonWillBeAdded(String name) => 'Sẽ thêm "$name" vào mục Nợ.';
+  @override String get debtsNet => 'Nợ (ròng)';
+  @override String get debtHistory => 'Lịch sử';
+  @override String get settledPeople => 'Đã tất toán';
 }

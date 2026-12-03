@@ -33,6 +33,8 @@ class TxFormData {
     this.recurringRuleId,
     Set<String>? lowConfidence,
     this.ai,
+    this.newPersonName,
+    this.newPersonIsSource = false,
   })  : occurredAt = occurredAt ?? DateTime.now(),
         // Mutable: fields are un-flagged as the user edits them.
         lowConfidence = lowConfidence ?? <String>{};
@@ -58,6 +60,14 @@ class TxFormData {
   String? recurringRuleId;
   Set<String> lowConfidence;
   AiMeta? ai;
+
+  /// Debt with a person who is not tracked yet: created on save if that side is still empty.
+  String? newPersonName;
+  bool newPersonIsSource;
+
+  /// The side that will become the new person, while it is still unset.
+  bool get pendingNewPersonFrom => newPersonName != null && newPersonIsSource && accountId == null;
+  bool get pendingNewPersonTo => newPersonName != null && !newPersonIsSource && type == TxType.transfer && toAccountId == null;
 
   factory TxFormData.fromTxn(Txn t) => TxFormData(
         id: t.id,
@@ -99,13 +109,15 @@ class TxFormData {
         receiptId: receiptId,
         lowConfidence: {...d.lowConfidenceFields},
         ai: ai,
+        newPersonName: d.newPersonName,
+        newPersonIsSource: d.newPersonIsSource,
       );
 
   /// Returns null if valid, else a localized error.
   String? validate(S s, String baseCurrency) {
     if (amountMinor == null || amountMinor! <= 0) return s.errorAmountRequired;
-    if (accountId == null) return s.errorAccountRequired;
-    if (type == TxType.transfer && (toAccountId == null || toAccountId == accountId)) return s.errorToAccount;
+    if (accountId == null && !pendingNewPersonFrom) return s.errorAccountRequired;
+    if (type == TxType.transfer && !pendingNewPersonTo && (toAccountId == null || toAccountId == accountId)) return s.errorToAccount;
     if (currency != baseCurrency && (fxRate == null || fxRate! <= 0)) return s.errorFxRate;
     return null;
   }
@@ -182,7 +194,8 @@ class _TxFormState extends ConsumerState<TxForm> {
 
   /// Pre-selects the first account; also runs when accounts arrive after the form opened.
   void _defaultAccount(List<Account> accounts) {
-    if (d.accountId == null && accounts.isNotEmpty) _changed(() => d.accountId = accounts.first.id);
+    final own = accounts.where((a) => a.type.isOwn);
+    if (d.accountId == null && own.isNotEmpty && !d.pendingNewPersonFrom) _changed(() => d.accountId = own.first.id);
   }
 
   void _loadFx() {
@@ -253,7 +266,7 @@ class _TxFormState extends ConsumerState<TxForm> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final cat = d.categoryId == null ? null : catMap[d.categoryId];
     // Keep archived-but-selected accounts selectable while editing old transactions.
-    final accountChoices = [...accounts, if (d.accountId != null && !accounts.any((a) => a.id == d.accountId) && allAccounts[d.accountId] != null) allAccounts[d.accountId]!];
+    final accountChoices = [...accounts.where((a) => a.type.isOwn), ...accounts.where((a) => a.isPerson), if (d.accountId != null && !accounts.any((a) => a.id == d.accountId) && allAccounts[d.accountId] != null) allAccounts[d.accountId]!];
     const gap = SizedBox(height: 14);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -321,7 +334,9 @@ class _TxFormState extends ConsumerState<TxForm> {
       DropdownButtonFormField<String>(
         isExpanded: true,
         initialValue: accountChoices.any((a) => a.id == d.accountId) ? d.accountId : null,
-        decoration: _dec(d.type == TxType.transfer ? s.fromAccount : s.account, 'accountId', prefix: const Icon(Icons.account_balance_wallet_outlined)),
+        decoration: _dec(d.type == TxType.transfer ? s.fromAccount : s.account, 'accountId',
+            prefix: const Icon(Icons.account_balance_wallet_outlined),
+            helper: d.pendingNewPersonFrom ? s.newPersonWillBeAdded(d.newPersonName!) : null),
         items: [
           for (final a in accountChoices)
             DropdownMenuItem(
@@ -343,8 +358,19 @@ class _TxFormState extends ConsumerState<TxForm> {
         DropdownButtonFormField<String>(
           isExpanded: true,
           initialValue: accountChoices.any((a) => a.id == d.toAccountId) ? d.toAccountId : null,
-          decoration: _dec(s.toAccount, 'toAccountId', prefix: const Icon(Icons.call_received)),
-          items: [for (final a in accountChoices.where((a) => a.id != d.accountId)) DropdownMenuItem(value: a.id, child: Text(a.name))],
+          decoration: _dec(s.toAccount, 'toAccountId',
+              prefix: const Icon(Icons.call_received), helper: d.pendingNewPersonTo ? s.newPersonWillBeAdded(d.newPersonName!) : null),
+          items: [
+            for (final a in accountChoices.where((a) => a.id != d.accountId))
+              DropdownMenuItem(
+                value: a.id,
+                child: Row(children: [
+                  Icon(iconFor(a.icon), size: 18, color: Color(a.color)),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ]),
+              ),
+          ],
           onChanged: (v) => _changed(() {
             d.toAccountId = v;
             d.lowConfidence.remove('toAccountId');

@@ -99,7 +99,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     final catMap = ref.watch(categoryMapProvider);
     final accounts = ref.watch(activeAccountsProvider);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    _accountId ??= accounts.isEmpty ? null : accounts.first.id;
+    _accountId ??= accounts.where((a) => a.type.isOwn).firstOrNull?.id ?? accounts.firstOrNull?.id;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       child: SingleChildScrollView(

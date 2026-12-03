@@ -124,7 +124,16 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
           ];
     setState(() => _saving = true);
     try {
-      await ref.read(repoProvider).saveTransaction(f.toTxn(base, correctedFields: corrected));
+      final repo = ref.read(repoProvider);
+      if (f.pendingNewPersonFrom || f.pendingNewPersonTo) {
+        final id = await repo.findOrCreatePerson(f.newPersonName!, currency: f.currency, existing: ref.read(accountsProvider).value ?? const []);
+        if (f.pendingNewPersonFrom) {
+          f.accountId = id;
+        } else {
+          f.toAccountId = id;
+        }
+      }
+      await repo.saveTransaction(f.toTxn(base, correctedFields: corrected));
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) showSnack(context, '$e');

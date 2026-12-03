@@ -9,5 +9,5 @@ export { parseQuickAdd } from './flows/quickAdd.js';
 export { askFinances } from './flows/ask.js';
 export { onTransactionWrite, recomputeStats } from './triggers/onTransactionWrite.js';
 export { onAccountWrite } from './triggers/onAccountWrite.js';
-export { weeklyDigest, generateDigestNow, onTransactionCreated, postRecurring } from './triggers/scheduled.js';
+export { weeklyDigest, generateDigestNow, onTransactionCreated, postRecurring, debtReminders } from './triggers/scheduled.js';
 export { deleteMyData } from './triggers/auth.js';
