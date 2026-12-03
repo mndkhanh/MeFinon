@@ -34,9 +34,10 @@ class DebtsScreen extends ConsumerWidget {
       ),
       body: AsyncView(
         value: ref.watch(accountsProvider),
-        data: (_) {
+        data: (all) {
           final people = ref.watch(peopleProvider);
-          if (people.isEmpty) {
+          final archived = all.where((a) => a.isPerson && a.archived).toList()..sort((a, b) => a.name.compareTo(b.name));
+          if (people.isEmpty && archived.isEmpty) {
             return EmptyState(icon: Icons.handshake_outlined, title: s.noDebts, message: s.noDebtsHint);
           }
           final open = people.where((p) => p.balance != 0).toList()..sort((a, b) => b.balance.abs().compareTo(a.balance.abs()));
@@ -48,6 +49,11 @@ class DebtsScreen extends ConsumerWidget {
             if (done.isNotEmpty) ...[
               SectionHeader(s.settledPeople),
               for (final p in done) PersonTile(person: p),
+            ],
+            // Kept reachable so a person can be opened and unarchived.
+            if (archived.isNotEmpty) ...[
+              SectionHeader(s.archived),
+              for (final p in archived) PersonTile(person: p),
             ],
           ]);
         },

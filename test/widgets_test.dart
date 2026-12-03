@@ -208,6 +208,20 @@ void main() {
     expect(find.textContaining('Nam  '), findsNothing);
   });
 
+  testWidgets('an archived person stays reachable and can be unarchived', (tester) async {
+    await repo.saveAccount((await repo.watchAccounts().first).firstWhere((a) => a.id == namId).copyWith(archived: true));
+    await pump(tester, const DebtsScreen(), locale: const Locale('en'));
+    expect(find.text('Archived'), findsOneWidget);
+    expect(find.text('Nam'), findsOneWidget);
+
+    await pump(tester, DebtDetailScreen(personId: namId), locale: const Locale('en'));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unarchive'));
+    await tester.pumpAndSettle();
+    expect((await repo.watchAccounts().first).firstWhere((a) => a.id == namId).archived, isFalse);
+  });
+
   testWidgets('settle up records a repayment transfer from the person', (tester) async {
     await pump(tester, DebtDetailScreen(personId: namId), locale: const Locale('en'));
     await tester.tap(find.text('Settle up'));
